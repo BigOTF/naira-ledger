@@ -268,9 +268,12 @@ fee narrations. Preserve original narrations for review.
 - [x] 26. **Multiple statement analysis.** Add web/components/combined.tsx and combined.test.tsx, wire account.tsx, review.tsx and app/page.tsx. Test combine(groups) mapping statement IDs to distinct rows, overlap counts, matched transfers and exact read-only totals.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 27. **Advanced activity flags.** Update api/app/services/flags.py, constants/limits.py and tests/services/test_flags.py for rapid transfers, overnight activity and large first-seen recipients via find_flags(rows). Skip midnight placeholders. Test thresholds, order and dismiss/restore in web/components/review.tsx and review.test.tsx.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–26. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–27. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -279,6 +282,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 27 completed advanced activity flags. Both suites and linters passed.
 
 - 2026-12-17 — Step 26 completed multiple statement analysis. Both suites and linters passed.
 
@@ -331,6 +336,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Treat activity patterns as review prompts. Keep dismissals local to the open view.
 
 - Combine existing statements in the browser. Require explicit exclusion of potential overlaps and paired transfers.
 

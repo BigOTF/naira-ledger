@@ -39,6 +39,25 @@ def test_duplicate_key():
     assert [f.transaction_id for f in find_flags(rows)] == [2]
 
 
+def test_transfer_timing_and_recipient():
+    rows = [
+        replace(
+            _row(i, 10_000_000),
+            category="transfer",
+            description="NIP TO DEMO",
+            date=datetime(2026, 1, 1, 4, minute),
+        )
+        for i, minute in enumerate([0, 6, 10, 21], 1)
+    ]
+    flags = find_flags(rows[::-1])
+    assert [f.transaction_id for f in flags if f.kind == "new_recipient"] == [1]
+    assert [f.transaction_id for f in flags if f.kind == "rapid_transfers"] == [3]
+    assert sum(f.kind == "overnight_transfer" for f in flags) == 4
+    assert not find_flags(
+        [replace(rows[0], date=datetime(2026, 1, 1), amount_kobo=9_999_999)]
+    )
+
+
 def test_fee_threshold():
     rows = [
         replace(_row(i, amount), category="fees")

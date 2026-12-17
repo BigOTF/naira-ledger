@@ -1,6 +1,14 @@
-from collections import defaultdict
+import re
+from collections import defaultdict, deque
+from datetime import time, timedelta
 
-from app.constants.limits import FEE_LIMIT_KOBO, MIN_SAMPLE
+from app.constants.limits import (
+    BURST_COUNT,
+    BURST_MINUTES,
+    FEE_LIMIT_KOBO,
+    MIN_SAMPLE,
+    NEW_RECIPIENT_KOBO,
+)
 from app.models.transactions import Flag, StoredTransaction
 
 
@@ -52,6 +60,48 @@ def find_flags(rows: list[StoredTransaction]) -> list[Flag]:
                     row.id,
                     "spending_outlier",
                     f"More than three times the median debit for {row.category}.",
+                )
+            )
+    recent = deque()
+    recipients = set()
+    for row in sorted(rows, key=lambda r: (r.date, r.id)):
+        if row.direction != "debit" or row.category != "transfer":
+            continue
+        match = re.search(r"\b(?:TO|TRF)\s+(.+)$", row.description, re.IGNORECASE)
+        if match:
+            name = " ".join(re.sub(r"\d+", "", match[1]).casefold().split())
+            if (
+                name
+                and name not in recipients
+                and row.amount_kobo >= NEW_RECIPIENT_KOBO
+            ):
+                flags.append(
+                    Flag(
+                        row.id,
+                        "new_recipient",
+                        f"First transfer to this recipient label in this statement is at least ₦{NEW_RECIPIENT_KOBO // 100:,}.",
+                    )
+                )
+            recipients.add(name)
+        if row.date.time() == time.min:
+            continue
+        if row.date.hour < 5:
+            flags.append(
+                Flag(
+                    row.id,
+                    "overnight_transfer",
+                    "Transfer recorded before 05:00. Check the time shown by your bank.",
+                )
+            )
+        while recent and row.date - recent[0] > timedelta(minutes=BURST_MINUTES):
+            recent.popleft()
+        recent.append(row.date)
+        if len(recent) >= BURST_COUNT:
+            flags.append(
+                Flag(
+                    row.id,
+                    "rapid_transfers",
+                    f"{len(recent)} outgoing transfers within {BURST_MINUTES} minutes.",
                 )
             )
     return flags

@@ -44,8 +44,10 @@ export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boole
   const [category, setCategory] = useState("");
   const [flagged, setFlagged] = useState(false);
   const [page, setPage] = useState(0);
+  const [dismissed,setDismissed]=useState<number[]>([]);
   const reasons = new Map<number, string[]>();
   for (const flag of flags) {
+    if(dismissed.includes(flag.transaction_id)) continue;
     const list = reasons.get(flag.transaction_id) ?? [];
     list.push(flag.kind.replaceAll("_"," ") + " · " + flag.reason);
     reasons.set(flag.transaction_id, list);
@@ -94,6 +96,7 @@ export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boole
           onChange={e => {setSearch(e.target.value); setPage(0);}}/></label>
         <Picker label="Category" value={category} options={["",...categories]}
           onChange={c=>{setCategory(c);setPage(0);}}/>
+        {!!dismissed.length && <button onClick={()=>{setDismissed([]);setPage(0);}}>Restore flags ({dismissed.length})</button>}
         <button aria-pressed={flagged} onClick={() => {setFlagged(!flagged); setPage(0);}}><Flag/>Flagged only</button>
       </div>
       {!visible.length ? <p role="status">No matching transactions.</p> :
@@ -103,7 +106,8 @@ export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boole
             <tr key={row.id}>
               <td>{row.date.slice(0,10).split("-").reverse().join("/")}</td>
               <td>{sources && <small>{sources.get(row.id)}</small>}{row.description}{reasons.get(row.id)?.map(reason =>
-                <small key={reason}>{reason}</small>)}</td>
+                <small key={reason}>{reason}</small>)}
+                {reasons.has(row.id)&&<button className="tag" onClick={()=>{setDismissed([...dismissed,row.id]);setPage(0);}}>Dismiss for this view</button>}</td>
               <td>{change?<Picker label={"Edit category for transaction "+row.id} options={choices}
                 disabled={saving} value={row.category} onChange={c=>{setPage(0);change(row.id,c);}}/>:row.category}</td>
               <td className={row.direction}>{money(row.direction==="debit" ? -row.amount_kobo : row.amount_kobo)}</td>
