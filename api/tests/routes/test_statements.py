@@ -20,6 +20,19 @@ def client(tmp_path):
         del app.dependency_overrides[get_store]
 
 
+def test_correct_category(client):
+    from app.services.categorise import categorise
+
+    assert categorise("OUTWARD TO OPAY - DEMO") == "transfer"
+    assert categorise("NIP CHOWDECK") == "food"
+    first, second = _upload(client, "signed"), _upload(client, "signed")
+    change = dict(first, transaction_id=1, category="rent")
+    assert client.post("/category", json=change).status_code == 200
+    assert client.post("/category", json=dict(change, category="oops")).status_code == 422
+    for params, expected in [(first, "rent"), (second, "transfer")]:
+        assert client.get("/transactions", params=params).json()["items"][0]["category"] == expected
+
+
 def _upload(client, name):
     data = (Path(__file__).parents[1] / "fixtures" / f"{name}.csv").read_bytes()
     response = client.post(

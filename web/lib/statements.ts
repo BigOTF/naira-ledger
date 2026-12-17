@@ -23,6 +23,12 @@ export async function askStatement(id: string, question: string, signal: AbortSi
   return data;
 }
 
+export async function correctCategory(statement_id:string,transaction_id:number,category:string){
+  const result=await fetch(api+"/category",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({statement_id,transaction_id,category})});
+  if(!result.ok) throw new Error("Category update failed");
+}
+
 export class PdfPasswordError extends Error {}
 
 export async function uploadStatement(file: File, password?: string): Promise<Receipt> {

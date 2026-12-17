@@ -1,16 +1,34 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Form, HTTPException, Query, UploadFile
+from pydantic import BaseModel
 
 from app.constants.limits import MAX_FILE_BYTES
 from app.models.transactions import Flag
 from app.routes.dependencies import Rows, Store
 from app.schemas.statements import Page, Receipt
+from app.services.categorise import CATEGORIES
 from app.services.flags import find_flags
 from app.services.ingest import parse_csv
 from app.services.pdf import PasswordRequired, parse_pdf
 
 router = APIRouter()
+
+
+class Correction(BaseModel):
+    statement_id: UUID
+    transaction_id: int
+    category: str
+
+
+@router.post("/category")
+def correct(change: Correction, store: Store):
+    if change.category not in CATEGORIES:
+        raise HTTPException(422, "Unknown category")
+    if not store.set_category(change.statement_id, change.transaction_id, change.category):
+        raise HTTPException(404, "Transaction not found")
+    return {"category": change.category}
 
 
 @router.post("/upload", status_code=201)

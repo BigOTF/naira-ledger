@@ -9,8 +9,14 @@ _RULES = (
     ("transport", r"uber|bolt|ride|bus fare|taxi|brt"),
     ("food", r"cafe|restaurant|groceries|supermarket|mart|eatery"),
     ("health", r"pharmacy|hospital|clinic"),
-    ("transfer", r"nip|trf|transfers?"),
+    ("food", r"chowdeck|chicken republic|shoprite|kilimanjaro|foodco"),
+    ("subscription", r"netflix|spotify|showmax|dstv|gotv"),
+    ("utilities", r"electricity|ikedc|ekedc|aedc|water bill"),
+    ("withdrawal", r"atm|cash withdrawal"),
+    ("transfer", r"nip|trf|transfers?|outward to|inward from"),
 )
+
+CATEGORIES = {key for key, _ in _RULES} | {"unknown", "shopping", "rent", "education"}
 
 
 def categorise(description: str) -> str:

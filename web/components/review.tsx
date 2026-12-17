@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Flag, Search } from "lucide-react";
 import Dashboard from "./dashboard";
-import { loadReview, money } from "../lib/statements";
+import { correctCategory, loadReview, money } from "../lib/statements";
 
 type Data = Awaited<ReturnType<typeof loadReview>>;
 const size = 20;
@@ -20,12 +20,25 @@ export default function Review({id}: {id:string}) {
     return () => controller.abort();
   }, [id, attempt]);
 
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  async function change(transaction:number,value:string){
+    setSaving(true);
+    setError("");
+    try {
+      await correctCategory(id,transaction,value);
+      retry(v=>v+1);
+    } catch {setError("Could not save this category. Please try again.");}
+    finally {setSaving(false);}
+  }
+
   if (failed) return <div role="alert">Could not load this statement.
     <button onClick={() => {setFailed(false); retry(attempt + 1);}}>Retry</button></div>;
-  return data ? <Ledger {...data}/> : <p role="status">Loading transactions…</p>;
+  return data ? <>{error && <p role="alert">{error}</p>}<Ledger {...data} saving={saving} change={change}/></> : <p role="status">Loading transactions…</p>;
 }
 
-function Ledger({rows, flags}:Data) {
+const choices="airtime_data education fees food health refund rent salary shopping subscription transfer transport unknown utilities withdrawal".split(" ");
+function Ledger({rows, flags,saving,change}:Data & {saving:boolean;change:(id:number,value:string)=>void}) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [flagged, setFlagged] = useState(false);
@@ -91,7 +104,10 @@ function Ledger({rows, flags}:Data) {
               <td>{row.date.slice(0,10).split("-").reverse().join("/")}</td>
               <td>{row.description}{reasons.get(row.id)?.map(reason =>
                 <small key={reason}>{reason}</small>)}</td>
-              <td><span className={"tag "+row.category}>{row.category.replaceAll("_"," ")}</span></td>
+              <td><select className="tag" aria-label={"Edit category for transaction "+row.id}
+                disabled={saving} value={row.category} onChange={e=>{setPage(0);change(row.id,e.target.value);}}>
+                {choices.map(c=><option value={c} key={c}>{c.replaceAll("_"," ")}</option>)}
+              </select></td>
               <td className={row.direction}>{money(row.direction==="debit" ? -row.amount_kobo : row.amount_kobo)}</td>
               <td>{row.balance_kobo === null ? "—" : money(row.balance_kobo)}</td>
             </tr>)}</tbody>
