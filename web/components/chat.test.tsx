@@ -5,7 +5,7 @@ import {afterEach, expect, it, vi} from "vitest";
 import Chat from "./chat";
 
 afterEach(() => {cleanup(); vi.unstubAllGlobals();});
-const ask = () => fireEvent.click(screen.getByRole("button"));
+const ask = () => fireEvent.click(screen.getByRole("button", {name:/^(Ask|Retry question)$/}));
 const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), {target:{value}});
 
 it("submits the selected ID and trimmed question and shows the answer", async () => {
@@ -44,4 +44,10 @@ it("aborts stale requests and clears history when switching", async () => {
   expect(post.mock.calls[1][1].signal.aborted).toBe(true);
   await act(async () => finish(Response.json({answer:"Late",status:"answered",retries:0})));
   expect(screen.queryByText(/First|Late/)).toBeNull();
+});
+
+it("prepares a suggested question without sending it", () => {
+  render(<Chat id="one"/>);
+  fireEvent.click(screen.getByText("What was my largest debit?"));
+  expect(screen.getByDisplayValue("What was my largest debit?")).toBeTruthy();
 });

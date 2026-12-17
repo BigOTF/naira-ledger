@@ -1,33 +1,49 @@
+"use client";
+
+import { useRef } from "react";
+import { CircleHelp, X, FileUp, ChartPie, MessagesSquare } from "lucide-react";
 import Upload from "../components/upload";
 
+function Banknote() {
+  return <svg className="banknote" viewBox="0 0 1440 580" preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({length: 72}, (_, i) => (
+      <path key={i} d={`M-20 ${70 + i*6} C 240 ${-40 + i*10}, 350 ${600 - i*5}, 690 ${415 + i*3} S 1180 ${-80 + i*9}, 1460 ${160 + i*4}`}/>
+    ))}
+    {Array.from({length: 40}, (_, i) => (
+      <path key={i} d={`M-10 ${365 + i*4} Q 200 ${85 + i*3}, 520 ${430+i*5} T 1070 ${395+i*4} T 1450 ${305+i*6}`}/>
+    ))}
+  </svg>;
+}
+
 export default function Home() {
+  const guide = useRef<HTMLDialogElement>(null);
   return (
     <>
       <header>
-        <div className="brand"><span>₦</span>Naira Ledger</div>
-        <div className="currency">NGN · Nigeria</div>
+        <div className="brand">
+          <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+            <rect width="40" height="40" rx="11" fill="#294df3"/>
+            <path fill="white" d="M8 30V12l7-4v18zm9-4V8l7 6v18zm9 6V14l7-4v18z"/>
+          </svg>
+          Naira Ledger
+        </div>
+        <div className="nav">
+          <button className="help" onClick={() => guide.current?.showModal()}><CircleHelp/>How it works</button>
+          <span className="currency"><i/> NGN</span>
+        </div>
       </header>
       <main>
-        <section className="intro">
-          <div className="eyebrow">Statement analyser</div>
-          <h1>Make sense of<br />your <em>spending.</em></h1>
-          <p>Import your bank statement to organise payments by category and spot unusual activity.</p>
-          <svg className="chart" viewBox="0 0 420 110" aria-hidden="true">
-            <defs>
-              <linearGradient id="shade" x2="0" y2="1">
-                <stop stopColor="#1b9372" stopOpacity=".22"/>
-                <stop offset="1" stopColor="#1b9372" stopOpacity="0"/>
-              </linearGradient>
-            </defs>
-            <path d="M0 25H420M0 60H420M0 95H420" stroke="#bed6ce" strokeDasharray="3 6"/>
-            <path d="M0 92L42 78 80 84 120 50 160 64 200 43 242 70 288 38 329 48 400 12V110H0Z" fill="url(#shade)"/>
-            <path d="M0 92L42 78 80 84 120 50 160 64 200 43 242 70 288 38 329 48 400 12" stroke="#12775b" strokeWidth="3" strokeLinejoin="round" fill="none"/>
-            <circle cx="400" cy="12" r="10" fill="#b6e8ca"/><circle cx="400" cy="12" r="5" fill="#12775b"/>
-          </svg>
-        </section>
-        <Upload />
+        <Banknote/>
+        <Upload/>
       </main>
-      <footer><strong>Before uploading</strong> Choose a CSV or a PDF with selectable text and transaction columns. For locked PDFs, enter the opening password when prompted. For scanned statements, export a CSV from your bank.</footer>
+      <dialog ref={guide} aria-labelledby="guide-title">
+        <button className="close" aria-label="Close guide" onClick={() => guide.current?.close()}><X/></button>
+        <h2 id="guide-title">How it works</h2>
+        <div><FileUp/><p><b>Choose a bank statement</b>Use a CSV or a PDF with selectable text and column headings on each page. For a locked file, enter the opening password when prompted.</p></div>
+        <div><ChartPie/><p><b>Review your transactions</b>Check totals against your statement. Flagged payments are suggestions for review, not proof of fraud.</p></div>
+        <div><MessagesSquare/><p><b>Ask a question</b>Questions go to the configured AI provider. Leave out sensitive details and verify the answer against the table.</p></div>
+        <small>The API stores imported transactions in a local database. Changing statements clears the view but leaves the database on disk.</small>
+      </dialog>
     </>
   );
 }

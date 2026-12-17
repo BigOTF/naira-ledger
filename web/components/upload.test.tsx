@@ -26,7 +26,7 @@ it("requires a non-empty CSV or PDF within the size limit", () => {
   ]) {
     select(file);
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("button").hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByText("Analyse statement")).toBeNull();
   }
 });
 
@@ -80,4 +80,13 @@ it("clears the password after a failed attempt and never sends it with a new CSV
   fireEvent.click(screen.getByRole("button"));
   await screen.findByText("CSV error");
   expect(post.mock.calls[2][1].body.has("password")).toBe(false);
+});
+
+it("runs the sample through the upload API", async () => {
+  const post = vi.fn().mockResolvedValue(Response.json({detail:"Sample error"},{status:422}));
+  vi.stubGlobal("fetch",post);
+  render(<Upload/>);
+  fireEvent.click(screen.getByText("Try a sample statement"));
+  expect(await screen.findByText("Sample error")).toBeTruthy();
+  expect(post.mock.calls[0][1].body.get("file").name).toContain("Sample.csv");
 });

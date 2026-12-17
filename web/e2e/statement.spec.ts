@@ -9,6 +9,21 @@ for (const width of [1280,390]) {
       url: route.request().url().replace("http://localhost:8000", "http://127.0.0.1:8100"),
     }));
     await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({path:`test-results/landing-${width}.png`,fullPage:true});
+    await page.getByRole("button",{name:"How it works"}).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button",{name:"Try a sample statement"}).click();
+    await expect(page.locator("tbody tr")).toHaveCount(12);
+    await page.screenshot({path:`test-results/ledger-${width}.png`,fullPage:true});
+    if (width === 390) {
+      await page.getByRole("link",{name:"Ask a question"}).click();
+      await expect(page.getByLabel("Statement question")).toBeFocused();
+    }
+    await page.locator(".legend button").filter({hasText:"transport"}).click();
+    await expect(page.locator("tbody tr")).toHaveCount(3);
+    await page.getByRole("button",{name:"Upload another statement"}).click();
     const question = "How much did I spend on transport in October 2025?";
     for (const [name, amount] of [["signed","₦3,000.00"],["split","₦2,500.00"]]) {
       await page.getByLabel("Choose CSV or PDF file").setInputFiles(

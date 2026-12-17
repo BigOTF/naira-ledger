@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ArrowDownLeft, ArrowUpRight, Flag, Search } from "lucide-react";
 import { loadReview, money } from "../lib/statements";
 
 type Data = Awaited<ReturnType<typeof loadReview>>;
@@ -41,22 +42,44 @@ function Ledger({rows, flags}:Data) {
   const total = (direction: string) => money(rows.reduce((sum, row) =>
     row.direction === direction ? sum + row.amount_kobo : sum, BigInt(0)));
 
+  const amounts = new Map<string, bigint>();
+  let spent = BigInt(0);
+  for (const row of rows) {
+    if (row.direction !== "debit") continue;
+    spent += row.amount_kobo;
+    amounts.set(row.category, (amounts.get(row.category) ?? BigInt(0)) + row.amount_kobo);
+  }
+  const breakdown = Array.from(amounts).sort((a,b) => a[1] === b[1] ? 0 : a[1] > b[1] ? -1 : 1);
+  const colors = ["#3053ec","#17a992","#f7ad53","#9973ea","#f37991","#5db7ee","#68728b","#ad6391","#3d8276"];
   return <>
     <div className="summary">
-      <div>Money in<strong>{total("credit")}</strong></div>
-      <div>Money out<strong>{total("debit")}</strong></div>
-      <div>Flagged transactions<strong>{reasons.size}</strong></div>
+      <div><ArrowDownLeft/>Money in<strong>{total("credit")}</strong></div>
+      <div><ArrowUpRight/>Money out<strong>{total("debit")}</strong></div>
+      <div><Flag/>Flagged transactions<strong>{reasons.size}</strong></div>
     </div>
-    <section className="ledger">
-      <h2>Transactions</h2>
+    {breakdown.length > 0 && <section className="breakdown surface">
+      <h2>Spending by category</h2>
+      <div className="segments" aria-hidden="true">{breakdown.map(([key,value],i) =>
+        <span key={key} style={{flexGrow:Number(value * BigInt(10000) / spent),background:colors[i % colors.length]}} />)}
+      </div>
+      <div className="legend">{breakdown.map(([key,value],i) =>
+        <button key={key} aria-pressed={category===key} onClick={() => {
+          setCategory(category===key ? "" : key); setPage(0);
+        }}>
+          <i style={{background:colors[i % colors.length]}}/>{key.replaceAll("_"," ")} <b>{money(value)}</b>
+        </button>)}
+      </div>
+    </section>}
+    <section className="ledger surface">
+      <h2>Transactions <span>{visible.length}</span></h2>
       <div className="toolbar filters">
-        <input aria-label="Search descriptions" placeholder="Search descriptions" value={search}
-          onChange={e => {setSearch(e.target.value); setPage(0);}}/>
+        <label className="search"><Search/><input aria-label="Search descriptions" placeholder="Search descriptions" value={search}
+          onChange={e => {setSearch(e.target.value); setPage(0);}}/></label>
         <select aria-label="Category" value={category} onChange={e => {setCategory(e.target.value); setPage(0);}}>
           <option value="">All categories</option>
           {categories.map(c => <option key={c} value={c}>{c.replaceAll("_"," ")}</option>)}
         </select>
-        <button aria-pressed={flagged} onClick={() => {setFlagged(!flagged); setPage(0);}}>Flagged only</button>
+        <button aria-pressed={flagged} onClick={() => {setFlagged(!flagged); setPage(0);}}><Flag/>Flagged only</button>
       </div>
       {!visible.length ? <p role="status">No matching transactions.</p> :
         <div className="scroll"><table>
@@ -66,7 +89,7 @@ function Ledger({rows, flags}:Data) {
               <td>{row.date.slice(0,10).split("-").reverse().join("/")}</td>
               <td>{row.description}{reasons.get(row.id)?.map(reason =>
                 <small key={reason}>{reason}</small>)}</td>
-              <td><span>{row.category.replaceAll("_"," ")}</span></td>
+              <td><span className={"tag "+row.category}>{row.category.replaceAll("_"," ")}</span></td>
               <td className={row.direction}>{money(row.direction==="debit" ? -row.amount_kobo : row.amount_kobo)}</td>
               <td>{row.balance_kobo === null ? "—" : money(row.balance_kobo)}</td>
             </tr>)}</tbody>

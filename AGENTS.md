@@ -212,9 +212,17 @@ fee narrations. Preserve original narrations for review.
     in API, component and browser tests. From api/ run uv run pytest and uv run ruff check .
     From web/ run npm test, npm run lint, npm run build and npm run test:e2e.
 
+- [x] 16. **Interface redesign.** Refresh the upload, review and chat in web/app and
+  web/components. Add a synthetic demo via the existing uploadStatement(File) API,
+  an accessible guide and a spending chart computed from integer kobo.
+  Preserve locked PDFs, errors, filtering, empty states and statement resets.
+  Verify with component tests, desktop and mobile browser checks, npm test,
+  npm run lint, npm run build and npm run test:e2e in web/, plus uv run pytest
+  and uv run ruff check . in api/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–15. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–16. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -223,6 +231,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 16 redesigned upload, dashboard and chat. 144 backend tests, 12 component tests, both Edge widths, lint and production build passed.
 
 - 2026-12-17 — Step 15 added plain and password-protected PDF imports. 144 API, 10 component and 2 browser tests passed, along with both linters and the web build.
 
@@ -251,6 +261,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Serve fonts locally and send the synthetic sample through the normal upload pipeline. Show statement-wide category amounts and filter the table on selection.
 
 - Parse text PDFs in memory with pdfplumber, require table headers on each page and never persist opening passwords. Keep the 2 MiB limit and cap PDFs at 100 pages.
 
