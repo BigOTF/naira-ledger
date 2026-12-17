@@ -127,7 +127,17 @@ fee narrations. Preserve original narrations for review.
   - Test all three uploads, isolation, pagination bounds, flags, unknown IDs and rejected
     files in `api/tests/test_statements.py` using temporary storage.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
-- [ ] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
+- [x] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
+  - Add `api/app/sql_guard.py` with `validate_sql(sql: str) -> str` for a single
+    SQLite SELECT from transactions. Allow common projections, filters, grouping,
+    sorting and integer aggregates. Reject joins, subqueries, CTEs and unsupported functions.
+  - `run_query(store: StatementStore, statement_id: UUID, sql: str) -> list[dict]`
+    validates before opening the selected read-only connection. Restrict SQLite actions,
+    query work and returned rows. Reject invalid queries with ValueError.
+  - In `api/tests/test_sql_guard.py` cover totals, date filters, statement isolation,
+    forbidden tables and nested references, writes, multiple statements, functions
+    and independent SQLite enforcement.
+  - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [ ] 9. **Question answering.** Build the model gateway and LangGraph generation, validation, execution and answer loop. Test with a fake model for error feedback, retry limits, ambiguous dates, empty results and exact totals.
 - [ ] 10. **Accuracy evaluation.** Create at least 20 questions with independently verified answers. Test scoring and report real first-attempt and final answer accuracy, retries and failures by model and dataset. Keep live runs separate from offline tests.
 - [ ] 11. **Web foundation and upload.** Generate Next.js, configure test and lint scripts, connect the API and scope CORS. Test file selection, upload success and errors, allowed origins and production build.
@@ -137,15 +147,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–7 through statement API.
+- **Done** — Steps 0–8 through read-only SQL.
 - **In progress** — None.
-- **Up next** — Step 8, read-only SQL.
+- **Up next** — Step 9, question answering.
 - **Handoff notes** — The backend files were already staged when verified. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
 
+- 2026-12-17 — Step 8 completed read-only SQL. Pytest and Ruff passed.
 - 2026-12-17 — Step 7 completed statement API. Pytest and Ruff passed.
 - 2026-12-17 — Step 6 completed unusual activity. Pytest and Ruff passed.
 - 2026-12-17 — Step 5 completed categorisation. Pytest and Ruff passed.
@@ -157,6 +168,7 @@ fee narrations. Preserve original narrations for review.
 
 ## Decisions
 
+- Use a restricted single-table SELECT subset with a SQLite authorizer, read-only mode, strict quoted identifiers, a VM work budget and a 1,000-row result cap.
 - Accept up to 2 MiB per CSV, paginate by input order and calculate flags across the entire selected statement.
 - Use review heuristics of fees above ₦500 and non-fee debits above 3× the category median for samples of five or more. Flags are not fraud findings.
 - Persist the first matching category at import. Refunds and fees take priority over payment channels.
