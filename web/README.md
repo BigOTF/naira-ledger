@@ -1,14 +1,15 @@
-# Naira Ledger upload UI
+# Naira Ledger frontend
 
-Start FastAPI from `api/` with `uv run uvicorn app.main:app --reload`.
-In a second terminal, run `npm ci` and `npm run dev` from `web/`.
-Open http://localhost:3000 and select a CSV from `api/tests/fixtures/`.
+See the [project guide](../README.md) for setup, the sample statement walkthrough,
+privacy constraints and the test API. Run npm commands in this directory.
 
-The form sends one file up to 2 MiB to `POST /upload` and shows the transaction count.
-The API stores parsed data in `api/statements/`. Use synthetic examples for local testing.
-Model keys belong in `api/.env` only. Uploads work without them.
+- `npm ci` installs locked dependencies.
+- `npm run dev` starts the dashboard on http://localhost:3000.
+- `npm test` runs the upload, review and chat component tests.
+- `npm run lint` checks the frontend.
+- `npm run build` builds the production application.
+- `npm run test:e2e` tests that build in a browser with the local FastAPI test server.
+  Stop other servers on ports 3100 and 8100 first.
 
-The default API URL is http://localhost:8000. If necessary, set
-`NEXT_PUBLIC_API_URL` in `web/.env.local` before starting or building the frontend.
-
-From `web/` run `npm test`, `npm run lint` and `npm run build` to verify the app.
+Keep model credentials in the backend. The browser uses only NEXT_PUBLIC_API_URL
+and defaults to http://localhost:8000.

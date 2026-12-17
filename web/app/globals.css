@@ -87,3 +87,23 @@ td:nth-last-child(-n+2), th:nth-last-child(-n+2) { text-align:right; white-space
 .chat small { display:block; color:#546b62; }
 .chat button { min-width:85px; }
 @media(max-width:480px) { .chat input, .chat button { flex-basis:100%; } }
+
+@media(max-width:680px) {
+  .ledger table, .ledger tbody { display:block; }
+  .ledger thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .ledger tr {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:8px;
+    padding:16px 0;
+    border-top:1px solid #e3ebe7;
+  }
+  .ledger td { padding:0; border:none; min-width:0; }
+  .ledger td:first-child { color:#546b62; font-size:13px; }
+  .ledger td:nth-child(2) { grid-column:1 / -1; grid-row:2; font-weight:bold; }
+  .ledger td small { font-weight:400; }
+  .ledger td:nth-child(3) { grid-row:3; padding-top:4px; }
+  .ledger td:nth-child(4) { grid-column:2; grid-row:1; }
+  .ledger td:last-child { grid-column:1 / -1; grid-row:4; text-align:left; color:#546b62; }
+  .ledger td:last-child::before { content:"Balance  "; }
+}

@@ -1,0 +1,149 @@
+# Naira Ledger
+
+Naira Ledger imports a Nigerian bank CSV, categorises transactions, highlights unusual
+activity and answers questions using read-only SQLite queries. The upload and review
+screens run without model credentials. Use synthetic statements for this local demo.
+
+## Start locally
+
+Install Python tooling through uv and use Node.js 24 with npm. From the repository
+root, open two terminals. Start the API in the first.
+
+```sh
+cd api
+uv sync --locked
+uv run uvicorn app.main:app --reload
+```
+
+In the second, start the Next.js client.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open [the dashboard](http://localhost:3000) or [FastAPI docs](http://localhost:8000/docs).
+Use the localhost hostname for the dashboard. CORS allows that origin on port 3000.
+The API URL defaults to http://localhost:8000. Set NEXT_PUBLIC_API_URL in
+`web/.env.local` before starting or building if the API address changes.
+
+For live questions, copy `api/.env.example` to `api/.env` if absent. Set
+`LLM_PROVIDER=groq` and `GROQ_API_KEY`, or `LLM_PROVIDER=google` and
+`GOOGLE_API_KEY`. Restart FastAPI. Model names are configurable with
+`GROQ_MODEL` and `GOOGLE_MODEL`. Check your provider's quota and billing settings.
+Keep credentials out of frontend variables and Git.
+
+## Try it
+
+1. Choose `api/tests/fixtures/signed.csv` and select **Analyse statement**.
+   Six transactions total ₦52,000.00 in and ₦11,010.75 out.
+2. Select **Flagged only**. The second ₦1,500 ride has the same time, direction,
+   description and amount as the first. Both remain in the totals.
+3. With a model key configured, ask “How much did I spend on transport in October 2025?”
+   The expected total is ₦3,000.00. Table filters affect only the displayed rows.
+4. Select **Upload another statement** and choose `split.csv`. Chat history resets.
+   The same question now has an expected total of ₦2,500.00.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[Next.js] -->|POST /upload| CSV[FastAPI CSV ingestion]
+    CSV --> Rules[Normalisation and categories]
+    Rules --> DB[(SQLite per statement)]
+    UI -->|GET /transactions and /flags| Review[Review and flag rules]
+    Review --> DB
+    UI -->|POST /ask| Graph[LangGraph]
+    Graph --> Gateway[LangChain model gateway]
+    Gateway --> Guard[SQL validation]
+    Guard -->|Read-only SELECT| DB
+    Guard -->|Error feedback up to three retries| Graph
+    DB --> Format[Local answer formatting]
+    Format --> UI
+```
+
+- The parser expects UTF-8 CSV up to 2 MiB with an optional preamble, date,
+  description and either signed amount or debit and credit. Balance is optional.
+  Supported dates are DD/MM/YYYY and DD-Mon-YYYY with optional local times.
+  A malformed transaction rejects the upload. Money is integer kobo. The UI
+  uses lossless JSON parsing and BigInt for statement amounts.
+- Ordered narration rules assign categories. Flags identify possible duplicates,
+  fees over ₦500 and non-fee debits over three times the category median when
+  there are at least five debits. These heuristics can miss issues or flag valid payments.
+- Each question stands alone. LangGraph sends SQL through sqlglot and SQLite
+  restrictions on every attempt. Queries use a single transactions table with
+  restricted functions, a work budget and a 1,000-row limit. The chat displays up
+  to ten rows. A valid query can still answer the wrong question.
+
+## Privacy and limits
+
+The local demo has no user accounts or access control. Anyone with the statement
+ID and API access can read its results. Do not expose it publicly. Uploaded CSVs
+are parsed locally by default. Original descriptions and amounts persist in
+unencrypted `api/statements/*.db` files until removed. Changing statements clears
+the displayed session and leaves those files on disk. Review loads all transaction
+pages into browser memory. There is no saved statement picker.
+
+Questions send the text you enter, schema, category names and date bounds to the
+selected provider. Repairs also send generated SQL and error feedback. Raw CSV
+rows and query results are not sent as model context. Avoid sensitive details in
+questions and check the provider's data policy.
+
+## Accuracy evaluation
+
+From `api/`, run each configured provider separately.
+
+```sh
+uv run python -m evaluation.run groq
+uv run python -m evaluation.run google
+```
+
+The harness asks 21 fixed questions across three synthetic statements. It compares
+a single returned integer with the hand-calculated count or kobo amount. It reports
+first-attempt accuracy, final accuracy, average retries and failures overall and
+per fixture. A provider error stops the run. Requests are paced at least 13 seconds
+apart, so allow several minutes per provider.
+
+| Check | Outcome |
+| --- | --- |
+| Reference values independently checked against fixture rows | 21 of 21 passed |
+| Groq first / final accuracy | Unmeasured, key pending |
+| Google first / final accuracy | 15/21 (71.4%) first and final |
+
+### Live run on 17 December 2026
+
+Google `gemini-3.1-flash-lite` produced executable SQL for every question.
+Mean retries were 0.0 across all three fixtures. Each first answer was therefore
+also the final answer. The six misses illustrate a limitation of retrying only
+on validation or execution errors.
+
+| Fixture | Correct | Questions missed |
+| --- | --- | --- |
+| preamble.csv | 4/7 | Combined airtime and data, final balance, total spending |
+| signed.csv | 6/7 | Biggest debit |
+| split.csv | 5/7 | Refund amount, closing balance |
+
+Reference checks verify the answer key. Only live evaluation measures model accuracy.
+These questions cover scalar answers on a small synthetic dataset.
+
+## Verification
+
+In `api/` run `uv run pytest` and `uv run ruff check .`. For an isolated check run
+`uv run --isolated --locked pytest`. In `web/` run the following commands.
+
+```sh
+npm test
+npm run lint
+npm run build
+npm run test:e2e
+```
+
+Stop local servers on ports 3100 and 8100 before the browser suite. Use the default
+API URL for the build. Playwright launches the production Next.js server and a test
+FastAPI process with temporary SQLite storage. Playwright routes the default API
+requests to the test process on port 8100. It uses installed Microsoft Edge by
+default. To use Chromium run `npm exec -- playwright install chromium` and set
+`BROWSER_CHANNEL=chromium` in your shell. The test model deliberately returns a
+bad column first and then a fixed October transport query. This checks error
+feedback and isolation without provider credentials or external requests.

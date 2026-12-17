@@ -193,19 +193,29 @@ fee narrations. Preserve original narrations for review.
     recoverable errors. Abort in-flight requests and reset history on statement change.
   - Test blank input, exact payload, retry after errors and late answers. From api/ run
     uv run pytest and uv run ruff check . From web/ run npm test and npm run lint.
-- [ ] 14. **End-to-end demo and documentation.** Exercise upload through review and questions in a browser. Document setup, architecture, privacy, limitations and measured results in README. Verify clean setup, browser tests, both suites, lint and production build.
+- [x] 14. **End-to-end demo and documentation.** Exercise upload through review and questions in a browser. Document setup, architecture, privacy, limitations and measured results in README. Verify clean setup, browser tests, both suites, lint and production build.
+  - Add api/tests/browser_server.py with a temporary StatementStore and deterministic
+    generate(prompt: str) -> str. Keep all HTTP, graph, SQL validation and storage real.
+  - Add web/playwright.config.ts, e2e/statement.spec.ts and an npm test:e2e script.
+    Verify upload, flags, exact answers after SQL repair and statement isolation in Edge.
+  - Update both READMEs with clean setup, demo, architecture, privacy, scoring and limitations.
+    Run uv run --isolated --locked pytest, uv run pytest and uv run ruff check . in api/.
+    In web/ run npm ci, npm test, npm run lint, npm run build and npm run test:e2e.
+    Record actual model measurements only if credentials are present.
 
 ## Status
 
-- **Done** — Steps 0–9, offline evaluation and steps 11–13.
+- **Done** — Steps 0–9 and 11–14. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
-- **Up next** — Step 14, end-to-end demo and documentation.
+- **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
-  Set LLM_PROVIDER to groq or google. Run step 10 separately for each provider after
-  the user adds keys. Never present simulated results as measured model accuracy.
+  Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
+  Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 14 verified clean setup, 137 backend tests, 9 component tests, 2 Edge tests, lint and production build. Gemini scored 15/21 with no retries.
 
 - 2026-12-17 — Step 13 added statement chat with cancellation, clarification and retries. 137 API and 9 web tests, lint and type checks passed.
 
@@ -230,6 +240,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Use isolated browser test ports 3100 and 8100, a temporary database and a scripted SQL repair. Report live accuracy separately.
 
 - Keep chat history in memory per statement and send one standalone question per request.
 
