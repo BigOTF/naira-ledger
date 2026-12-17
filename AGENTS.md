@@ -277,6 +277,9 @@ fee narrations. Preserve original narrations for review.
 - [x] 29. **AI caching, fallback and usage.** Update api/app/services/chat_memory.py, routes/questions.py and schemas/questions.py. Cache last successful SQL by prompt digest in Session, run through guard again, reserve each fallback and return usage counters. Show in web/components/chat.tsx via lib/statements.ts. Test cache isolation, guarded refresh, provider limits and counters in api/tests/routes/test_questions.py and chat.test.tsx. Update README and run npm run build and npm run test:e2e.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 29a. **Dashboard and account controls.** Update web/components/{account,review,dashboard}.tsx, app/globals.css and README. Keep filters separate from explicit editing, expose sign in/up/out, fit Bars(points) on mobile and test transfer labels in dashboard.test.tsx. Verify account and editing flows in e2e/statement.spec.ts with npm run build and npm run test:e2e.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
 - **Done** — Steps 0–9 and 11–29. Step 10 has offline checks and live Gemini results.
@@ -288,6 +291,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 29a completed dashboard and account controls. Both suites and linters passed.
 
 - 2026-12-17 — Step 29 completed ai caching, fallback and usage. Both suites and linters passed.
 
@@ -346,6 +351,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep row categories locked by default. Expose account actions independently of History and show up to 31 trend bars per page.
 
 - Cache only the last successful SQL per chat and revalidate on reuse. Require explicit fallback configuration and reserve budget for every attempt.
 

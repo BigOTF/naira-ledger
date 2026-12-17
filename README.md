@@ -101,7 +101,9 @@ flowchart LR
 
 ## Privacy and limits
 
-Open **History** to create an account or sign in before uploading. Choose a
+Use **Sign up** or **Sign in** before uploading. Use **Sign out** in the header
+to end the session. SQLite stores users and sessions in \`api/statements/accounts.db\`.
+Open **History** and choose a
 saved date range to reopen it. Usernames are case insensitive. The server stores
 salted password verifiers. Sessions last 12 hours and sign-out revokes the
 current token. The browser keeps bearer tokens in session storage. Guest uploads
@@ -122,7 +124,9 @@ backup copies, previously rendered tabs or questions already sent to providers.
 The dashboard uses all transactions, including transfers. Select a bar to inspect
 spending or switch to monthly totals when multiple months are present. Recurring
 payments are estimates based on matching descriptions, intervals and debit
-amounts. Edit categories in the table to refresh totals and flags for that
+amounts. Select **Edit categories** to unlock row labels. Each change saves
+immediately. **Finish editing** locks them again. The category filter only
+changes which rows are visible. Corrections refresh totals and flags for that
 statement. For an interactive chat chart try “Chart my spending by category”.
 Charts require distinct group labels and at least two nonnegative totals.
 

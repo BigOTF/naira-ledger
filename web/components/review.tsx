@@ -44,6 +44,7 @@ export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boole
   const [category, setCategory] = useState("");
   const [flagged, setFlagged] = useState(false);
   const [page, setPage] = useState(0);
+  const [editing,setEditing]=useState(false);
   const [dismissed,setDismissed]=useState<number[]>([]);
   const reasons = new Map<number, string[]>();
   for (const flag of flags) {
@@ -97,8 +98,10 @@ export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boole
         <Picker label="Category" value={category} options={["",...categories]}
           onChange={c=>{setCategory(c);setPage(0);}}/>
         {!!dismissed.length && <button onClick={()=>{setDismissed([]);setPage(0);}}>Restore flags ({dismissed.length})</button>}
+        {change && <button disabled={saving} onClick={()=>setEditing(!editing)}>{editing?"Finish editing":"Edit categories"}</button>}
         <button aria-pressed={flagged} onClick={() => {setFlagged(!flagged); setPage(0);}}><Flag/>Flagged only</button>
       </div>
+      {editing && <p className="edit-note">Changes save immediately to this statement. Choose Finish editing to lock the labels again.</p>}
       {!visible.length ? <p role="status">No matching transactions.</p> :
         <div className="scroll"><table>
           <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Balance</th></tr></thead>
@@ -108,8 +111,8 @@ export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boole
               <td>{sources && <small>{sources.get(row.id)}</small>}{row.description}{reasons.get(row.id)?.map(reason =>
                 <small key={reason}>{reason}</small>)}
                 {reasons.has(row.id)&&<button className="tag" onClick={()=>{setDismissed([...dismissed,row.id]);setPage(0);}}>Dismiss for this view</button>}</td>
-              <td>{change?<Picker label={"Edit category for transaction "+row.id} options={choices}
-                disabled={saving} value={row.category} onChange={c=>{setPage(0);change(row.id,c);}}/>:row.category}</td>
+              <td>{change && editing?<Picker label={"Edit category for transaction "+row.id} options={choices}
+                disabled={saving} value={row.category} onChange={c=>{setPage(0);change(row.id,c);}}/>:<span className="tag">{row.category.replaceAll("_"," ")}</span>}</td>
               <td className={row.direction}>{money(row.direction==="debit" ? -row.amount_kobo : row.amount_kobo)}</td>
               <td>{row.balance_kobo === null ? "—" : money(row.balance_kobo)}</td>
             </tr>)}</tbody>

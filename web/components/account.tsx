@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useRef,useState} from "react";
+import React, {useEffect,useRef,useState} from "react";
 import {accountRequest, type Saved} from "../lib/statements";
 import {UserRound} from "lucide-react";
 
@@ -12,6 +12,20 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [register,setRegister]=useState(false);
+  const [history,setHistory]=useState(false);
+
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>setName(sessionStorage.getItem("ledger-name")||""));
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
+
+  function show(mode:"history"|"login"|"signup"){
+    setRegister(mode==="signup");
+    setHistory(mode==="history");
+    setError("");
+    dialog.current?.showModal();
+    if(mode==="history") void refresh();
+  }
 
   async function refresh(){
     setBusy(true);
@@ -35,6 +49,7 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
       sessionStorage.setItem("ledger-name",String(data.get("username")));
       form.reset();
       open();
+      setHistory(true);
       await refresh();
     }catch{setError("Check your credentials or try a different username.");}
     finally{setBusy(false);}
@@ -42,7 +57,7 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
   async function logout(){
     setBusy(true);
     try {await accountRequest("/logout",{});}
-    catch {setError("Could not sign out. Check the connection and retry.");return;}
+    catch {setHistory(true);setError("Could not sign out. Check the connection and retry.");dialog.current?.showModal();return;}
     finally {setBusy(false);}
     sessionStorage.removeItem("ledger-token");
     sessionStorage.removeItem("ledger-name");
@@ -54,13 +69,19 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
     dialog.current?.close();
   }
   return <>
-    <button aria-label="Account and history" title="Account and history" className="secondary"
-      onClick={()=>{dialog.current?.showModal();void refresh();}}><UserRound/><span>History</span></button>
+    <button disabled={busy} onClick={()=>show("history")}>History</button>
+    {name ? <>
+      <span className="identity"><UserRound/>{name}</span>
+      <button className="secondary" disabled={busy} onClick={logout}>Sign out</button>
+    </> : <>
+      <button disabled={busy} onClick={()=>show("login")}>Sign in</button>
+      <button disabled={busy} className="primary" onClick={()=>show("signup")}>Sign up</button>
+    </>}
     <dialog className="account" ref={dialog} aria-label="Account and history"
       onClose={()=>dialog.current?.querySelector("form")?.reset()}>
       <button className="close" aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button>
-      <h2>{name?"Signed in as "+name:register?"Create account":"Sign in"}</h2>
-      {name ? <button disabled={busy} className="secondary" onClick={logout}>Sign out</button> :
+      <h2>{history ? (name?"Signed in as "+name:"Guest history") : register?"Create account":"Sign in"}</h2>
+      {history ? (name && <button disabled={busy} className="secondary" onClick={logout}>Sign out</button>) :
         <>
           <p>Sign in before uploading to keep statements across visits. Guest uploads stay separate in this tab.</p>
           <form onSubmit={submit}>
@@ -73,7 +94,8 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
           <button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}>{register?"Use existing account":"Create account"}</button>
         </>}
       {error && <p role="alert">{error}</p>}
-      <h3>{name?"Saved statements":"Guest history"}</h3>
+      {history && <>
+      {name ? <h3>Saved statements</h3> : <p>Guest uploads stay separate. Sign in before uploading to keep access across visits.</p>}
       {busy?"Please wait…":!items.length?"No statements here yet.":items.map(item=>
         <section key={item.statement_id} style={{display:"flex",gap:12}}>
         {items.length>1 && <input style={{width:18,flexShrink:0}} type="checkbox" aria-label={"Include "+item.statement_id.slice(0,6)}
@@ -83,6 +105,7 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
           {item.expires && " · expires "+new Date(item.expires*1000).toLocaleDateString()}
         </button></section>)}
       {items.length>1 && <button className="primary" disabled={ids.length<2} onClick={()=>{compare(ids);dialog.current?.close();}}>Combine selected ({ids.length})</button>}
+      </>}
     </dialog>
   </>;
 }

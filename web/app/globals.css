@@ -28,7 +28,15 @@ header { display:flex; align-items:center; justify-content:space-between; paddin
 .account h3 {font-weight:700;font-size:17px}
 .account input {border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
 .account .secondary {text-align:left}
-@media(max-width:600px){.nav .secondary span{display:none}.nav{gap:10px}.nav .secondary{padding:8px}header{flex-wrap:wrap}}
+.nav>button.primary,.nav>button.secondary {margin:0;padding:10px 16px;font-size:14px;min-width:auto}
+.account h2 {padding-right:28px}
+.identity {display:flex;gap:6px;align-items:center;overflow-wrap:anywhere;max-width:180px}
+.edit-note {color:var(--soft);margin:12px 0;font-size:14px}
+@media(max-width:830px){
+  header{flex-direction:column;gap:14px}
+  .nav{gap:12px;width:100%;justify-content:center;flex-wrap:wrap;font-size:13px}
+  .nav>button.secondary,.nav>button.primary{padding:8px 10px;font-size:13px}
+}
 .help:hover,.sample:hover { color:var(--blue); }
 .currency { border-left:1px solid #d5dff1; padding-left:24px; }
 .currency i { width:22px; height:15px; background:linear-gradient(90deg,#03945e 33%,white 33% 66%,#03945e 66%); border-radius:3px; box-shadow:0 0 0 1px #00000008; }
@@ -81,11 +89,16 @@ body:has(.workspace) .banknote { display:none; }
 .workspace-title p { color:var(--soft); font-size:14px; }
 .secondary,.toolbar button,.suggestions button,[role=alert] button { border:1px solid #d8def0; background:white; padding:11px 15px; border-radius:11px; font-weight:600; font-size:14px; }
 .secondary:hover,.toolbar button:hover,.suggestions button:hover,.legend button:hover { background:#f1f5ff; color:var(--blue); }
-.finances {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px;font-size:14px;overflow-wrap:anywhere}
+.finances {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:26px;font-size:14px;overflow-wrap:anywhere}
+.finances>div {min-width:0}
+.finances time {display:block;color:var(--soft);font-size:13px}
+.payee {font-size:12px;color:var(--soft)}
+.payee strong {display:block;font-size:15px;color:var(--ink)}
 .finances p,.trend {margin-top:10px}
 .finances button,.trend output {color:var(--blue);font-weight:600}
-.trend>div {display:flex;gap:4px;align-items:flex-end;overflow:auto;height:86px;margin:8px 0;background:linear-gradient(white,#f3f6ff)}
-.trend button {background:#adc1ff;min-height:4px;min-width:14px;flex:1;max-width:44px;border-radius:6px 6px 0 0}
+.trend>div {display:flex;gap:min(4px,1%);align-items:flex-end;height:86px;margin:8px 0;background:linear-gradient(white,#f3f6ff)}
+.trend>div button {background:#adc1ff;min-height:4px;min-width:0;flex:1;max-width:44px;border-radius:6px 6px 0 0}
+.trend nav {display:flex;justify-content:space-between;font-size:13px}
 .trend button[aria-pressed=true] {background:var(--blue)}
 .trend small {color:var(--soft)}
 .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }

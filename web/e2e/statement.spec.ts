@@ -6,11 +6,10 @@ test("account history survives logout and honours deletion",async({page})=>{
     url:route.request().url().replace("http://localhost:8000","http://127.0.0.1:8100"),
   }));
   await page.goto("/");
-  const history=page.getByRole("button",{name:"Account and history"});
+  const history=page.getByRole("button",{name:"History",exact:true});
   const dialog=page.getByRole("dialog");
   async function login(first:boolean){
-    await history.click();
-    if(first) await dialog.getByRole("button",{name:"Create account"}).click();
+    await page.getByRole("button",{name:first?"Sign up":"Sign in",exact:true}).click();
     await dialog.getByLabel("Username").fill("demo_user");
     await dialog.getByLabel("Password").fill("synthetic-password");
     await dialog.getByRole("button",{name:first?"Register":"Sign in"}).click();
@@ -20,18 +19,23 @@ test("account history survives logout and honours deletion",async({page})=>{
   await page.keyboard.press("Escape");
   await page.getByText("Try a sample statement").click();
   await expect(page.locator("tbody tr")).toHaveCount(12);
-  await history.click();
-  await dialog.getByText("Sign out").click();
+  await page.reload();
+  await page.getByRole("button",{name:"Sign out"}).click();
   await expect(page.locator("tbody tr")).toHaveCount(0);
   await login(false);
   await dialog.getByText(/12 transactions/).click();
   await expect(page.locator("tbody tr")).toHaveCount(12);
   const category=page.getByLabel("Edit category for transaction 2",{exact:true});
+  await expect(category).toHaveCount(0);
+  await page.getByText("Edit categories",{exact:true}).click();
   await category.press("Enter");
   await page.getByRole("option",{name:"rent",exact:true}).click();
   await expect(category).toContainText("rent");
   await expect(page.locator(".scroll-meter")).toBeVisible();
   await expect(page.locator(".legend")).toContainText("rent");
+  await page.getByText("Finish editing",{exact:true}).click();
+  await expect(category).toHaveCount(0);
+  await expect(page.locator("tbody tr").nth(1).locator(".tag").first()).toHaveText("rent");
   await page.getByText("Privacy & deletion").click();
   page.once("dialog",d=>d.accept());
   await page.getByText("Delete now").click();
@@ -55,6 +59,8 @@ for (const width of [1280,390]) {
     await page.keyboard.press("Escape");
     await page.getByRole("button",{name:"Try a sample statement"}).click();
     await expect(page.locator("tbody tr")).toHaveCount(12);
+    await expect(page.getByRole("button",{name:"Sign up",exact:true})).toBeVisible();
+    expect(await page.locator(".trend>div").first().evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     await page.screenshot({path:`test-results/ledger-${width}.png`,fullPage:true});
     const launch = page.getByRole("button",{name:"Ask your statement"});
     await launch.click();

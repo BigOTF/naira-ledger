@@ -19,6 +19,12 @@ it("explains spending from exact values and skips missing expenses",()=>{
   expect(notes[3]).toContain("25%");
 });
 
+it("groups equivalent outgoing payment labels without bank reference numbers",()=>{
+  const rows=["OUTWARD TO BANK - DEMO NAME","INSTANT PAYMENT OUTWARD 123456789 OUTWARD TRANSFER TO BANK - DEMO NAME"]
+    .map(description=>({...debit,category:"transfer",description}));
+  expect(summarize(rows).top).toEqual([["DEMO NAME",BigInt(202)]]);
+});
+
 it("compares monthly expenses and handles no inflows",()=>{
   expect(summarize([debit]).rate).toBeNull();
   const stats=summarize([debit,{...debit,date:"2026-02-01",category:"food"},{...debit,direction:"credit",amount_kobo:BigInt(404)}]);

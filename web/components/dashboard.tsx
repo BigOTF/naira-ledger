@@ -16,7 +16,7 @@ export function summarize(rows: Transaction[]) {
     if(row.category==="fees") fees+=amount;
     if(!largest || largest.amount_kobo<amount) largest=row;
     add(days,row.date.slice(0,10),amount);
-    const name=row.description.toUpperCase().split(/OUTWARD TO .+? - /).pop()!.replace(/\d{6,}/g,"").trim();
+    const name=row.description.toUpperCase().split(/\bOUTWARD\s+(?:TRANSFER\s+)?TO\s+.+?\s+-\s+/).pop()!.replace(/\d{6,}/g,"").replace(/\s+/g," ").trim();
     if(name && row.category!=="fees") add(payees,name,amount);
   }
   const net=incoming-spent;
@@ -28,14 +28,21 @@ export function summarize(rows: Transaction[]) {
 export function Bars({points}:{points:[string,bigint][]}) {
   const [selected,select]=useState("");
   const peak=points.reduce((max,[,v])=>v>max?v:max,BigInt(1));
-  const active=points.find(([label])=>label===selected) ?? points.at(-1);
+  const [offset,setOffset]=useState(0);
+  const end=offset<points.length?points.length-offset:points.length;
+  const visible=points.slice(Math.max(0,end-31),end);
+  const active=visible.find(([label])=>label===selected) ?? visible.at(-1);
   if(!active) return null;
   return <div className="trend">
     <output>{active[0]} · {money(active[1])}</output>
-    <div>{points.map(([label,v])=><button key={label} aria-label={label+" "+money(v)}
+    <div>{visible.map(([label,v])=><button key={label} aria-label={label+" "+money(v)}
       aria-pressed={label===active[0]} onFocus={()=>select(label)} onClick={()=>select(label)}
       onMouseEnter={()=>select(label)} style={{height:Number(v*BigInt(100)/peak)+"%"}}/>)}</div>
-    <small>{points[0][0]} — {points.at(-1)![0]}</small>
+    <small>{visible[0][0]} — {visible.at(-1)![0]}</small>
+    {points.length>31 && <nav>
+      <button disabled={end<=31} onClick={()=>setOffset(points.length-end+31)}>Previous</button>
+      <button disabled={end===points.length} onClick={()=>setOffset(Math.max(0,points.length-end-31))}>Next</button>
+    </nav>}
   </div>;
 }
 
@@ -95,14 +102,14 @@ export default function Dashboard({rows}:{rows:Transaction[]}) {
       <p>Net flow · {money(stats.net)}</p>
       <p>Share of inflows retained · {stats.rate===null?"N/A":String(stats.rate)+"%"}</p>
       <p>Bank charges · {money(stats.fees)}</p>
-      {stats.largest && <p>Largest debit · {money(stats.largest.amount_kobo)} on {stats.largest.date.slice(0,10)}</p>}
+      {stats.largest && <p>Largest debit · {money(stats.largest.amount_kobo)} <time>{stats.largest.date.slice(0,10)}</time></p>}
     </div>
     {!!stats.days.length && <div><h2>Spending trend</h2>
       {stats.months.length>1 && <button onClick={()=>setMonthly(!monthly)}>{monthly?"Show active days":"Compare months"}</button>}
-      <Bars points={monthly?stats.months:stats.days}/>
+      <Bars key={String(monthly)} points={monthly?stats.months:stats.days}/>
     </div>}
     {!!stats.top.length && <div><h2>Top outgoing payments</h2>
-      {stats.top.map(([name,v])=><p key={name}>{name} · {money(v)}</p>)}</div>}
+      {stats.top.map(([name,v])=><p className="payee" key={name}>{name}<strong>{money(v)}</strong></p>)}</div>}
     {!!patterns.length && <div><h2>Likely recurring</h2>
       {patterns.map(p=><p key={p.key}><b>{p.salary?"Salary received":"Payment"} · {p.label}</b><br/>
         {p.cadence} · {p.count} occurrences · latest {money(p.amount)}</p>)}
