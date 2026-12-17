@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Query, UploadFile
 
 from app.constants.limits import MAX_FILE_BYTES
 from app.models.transactions import Flag
@@ -8,17 +8,32 @@ from app.routes.dependencies import Rows, Store
 from app.schemas.statements import Page, Receipt
 from app.services.flags import find_flags
 from app.services.ingest import parse_csv
+from app.services.pdf import PasswordRequired, parse_pdf
 
 router = APIRouter()
 
 
 @router.post("/upload", status_code=201)
-def upload(file: UploadFile, store: Store) -> Receipt:
+def upload(
+    file: UploadFile, store: Store, password: Annotated[str, Form()] = ""
+) -> Receipt:
     data = file.file.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
-        raise HTTPException(413, "CSV exceeds 2 MiB")
+        raise HTTPException(413, "Statement exceeds 2 MiB")
+    name = (file.filename or "").lower()
+    if not name.endswith((".csv", ".pdf")):
+        raise HTTPException(415, "Choose a CSV or PDF statement.")
     try:
-        rows = parse_csv(data)
+        rows = parse_pdf(data, password) if name.endswith(".pdf") else parse_csv(data)
+    except PasswordRequired:
+        message = (
+            "Incorrect PDF password. Try again."
+            if password
+            else "Enter the PDF password."
+        )
+        raise HTTPException(
+            422, detail={"code": "pdf_password", "message": message}
+        ) from None
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
     return Receipt(statement_id=store.save(rows), transaction_count=len(rows))

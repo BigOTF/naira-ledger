@@ -95,3 +95,32 @@ def test_api_contract():
         ("/flags", "get"),
     ]:
         assert method in paths[path]
+
+
+def test_locked_statement(client, tmp_path):
+    data = (Path(__file__).parents[1] / "fixtures" / "locked.pdf").read_bytes()
+    files = {"file": ("bank.PDF", data, "application/pdf")}
+    for secret in ("", "incorrect-secret"):
+        response = client.post("/upload", files=files, data={"password": secret})
+        assert response.status_code == 422
+        assert response.json()["detail"]["code"] == "pdf_password"
+        assert "incorrect-secret" not in response.text
+        assert not list(tmp_path.iterdir())
+    response = client.post("/upload", files=files, data={"password": "demo-only"})
+    assert response.status_code == 201
+    assert response.json()["transaction_count"] == 3
+    (db,) = tmp_path.iterdir()
+    assert b"demo-only" not in db.read_bytes()
+    assert "demo-only" not in response.text
+
+
+def test_invalid_pdf(client, tmp_path):
+    for name, data, status in [
+        ("file.pdf", b"Date,Details,Amount", 422),
+        ("bank.pdf", b"%PDF-broken", 422),
+        ("bank.exe", b"bad", 415),
+    ]:
+        assert (
+            client.post("/upload", files={"file": (name, data)}).status_code == status
+        )
+    assert not list(tmp_path.iterdir())

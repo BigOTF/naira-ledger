@@ -11,7 +11,7 @@ for (const width of [1280,390]) {
     await page.goto("/");
     const question = "How much did I spend on transport in October 2025?";
     for (const [name, amount] of [["signed","₦3,000.00"],["split","₦2,500.00"]]) {
-      await page.getByLabel("Choose CSV file").setInputFiles(
+      await page.getByLabel("Choose CSV or PDF file").setInputFiles(
         path.resolve("../api/tests/fixtures",name + ".csv"));
       await page.getByRole("button",{name:"Analyse statement"}).click();
       await expect(page.locator("tbody tr")).toHaveCount(6);
@@ -31,5 +31,19 @@ for (const width of [1280,390]) {
       await expect(page.getByText("Query retries · 1")).toBeVisible();
       await page.getByRole("button",{name:"Upload another statement"}).click();
     }
+    await page.getByLabel("Choose CSV or PDF file").setInputFiles(
+      path.resolve("../api/tests/fixtures/locked.pdf"));
+    await page.getByRole("button",{name:"Analyse statement"}).click();
+    const password = page.getByLabel(/PDF password/);
+    await password.fill("wrong");
+    await page.getByRole("button",{name:"Unlock and analyse"}).click();
+    await expect(page.locator("form").getByRole("alert")).toContainText("Incorrect PDF password");
+    await expect(password).toHaveValue("");
+    await password.fill("demo-only");
+    await page.getByRole("button",{name:"Unlock and analyse"}).click();
+    await expect(page.locator("tbody tr")).toHaveCount(3);
+    await expect(page.getByText("₦261.00",{exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"Upload another statement"}).click();
+    await expect(password).toHaveCount(0);
   });
 }

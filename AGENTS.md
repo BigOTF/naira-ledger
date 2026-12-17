@@ -4,7 +4,7 @@ This file is the single source of truth for scope, workflow, plan and status.
 
 ## Scope
 
-Build a portfolio-grade app for Nigerian bank CSV statements. Users upload a statement,
+Build a portfolio-grade app for Nigerian bank CSV and PDF statements. Users upload a statement,
 inspect normalised and categorised transactions, review unusual activity and ask questions
 such as “How much did I spend on transport in October?” Generate SQL, validate it,
 execute it and feed errors back to the model for bounded retries. Measure answer accuracy
@@ -202,10 +202,19 @@ fee narrations. Preserve original narrations for review.
     Run uv run --isolated --locked pytest, uv run pytest and uv run ruff check . in api/.
     In web/ run npm ci, npm test, npm run lint, npm run build and npm run test:e2e.
     Record actual model measurements only if credentials are present.
+- [x] 15. **PDF statements.** Accept text PDFs and password-protected PDFs alongside CSV.
+  - Add api/app/services/pdf.py with parse_pdf(data: bytes, password: str) -> list[Transaction].
+    Reuse ingest.py field mapping and validation. Update routes/statements.py, dependencies
+    and limits. Return a password challenge on missing or wrong passwords. Never persist them.
+  - Update web upload, statements client, page copy and README. Support retry without
+    reselecting the file. Reject unreadable or scanned documents and invalid rows.
+  - Test synthetic plain, multipage and encrypted PDFs, wrong passwords and input changes
+    in API, component and browser tests. From api/ run uv run pytest and uv run ruff check .
+    From web/ run npm test, npm run lint, npm run build and npm run test:e2e.
 
 ## Status
 
-- **Done** — Steps 0–9 and 11–14. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–15. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -214,6 +223,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 15 added plain and password-protected PDF imports. 144 API, 10 component and 2 browser tests passed, along with both linters and the web build.
 
 - 2026-12-17 — Step 14 verified clean setup, 137 backend tests, 9 component tests, 2 Edge tests, lint and production build. Gemini scored 15/21 with no retries.
 
@@ -240,6 +251,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Parse text PDFs in memory with pdfplumber, require table headers on each page and never persist opening passwords. Keep the 2 MiB limit and cap PDFs at 100 pages.
 
 - Use isolated browser test ports 3100 and 8100, a temporary database and a scripted SQL repair. Report live accuracy separately.
 

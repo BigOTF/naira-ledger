@@ -10,17 +10,17 @@ afterEach(() => {
 });
 
 function select(file: File) {
-  fireEvent.change(screen.getByLabelText("Choose CSV file"), {
+  fireEvent.change(screen.getByLabelText("Choose CSV or PDF file"), {
     target: { files: [file] },
   });
 }
 
 const csv = new File(["Date,Description,Amount\n01/10/2025,POS,-25"], "bank.csv");
 
-it("requires a non-empty CSV within the size limit", () => {
+it("requires a non-empty CSV or PDF within the size limit", () => {
   render(<Upload />);
   for (const file of [
-    new File(["x"], "bank.pdf"),
+    new File(["x"], "bank.xlsx"),
     new File([], "bank.csv"),
     new File([new Uint8Array(2097153)], "big.csv"),
   ]) {
@@ -42,7 +42,7 @@ it("posts the file and displays the receipt", async () => {
   expect(request.method).toBe("POST");
   expect(request.body.get("file").name).toBe("bank.csv");
   fireEvent.click(screen.getByText("Upload another statement"));
-  expect(screen.getByLabelText("Choose CSV file")).toBeTruthy();
+  expect(screen.getByLabelText("Choose CSV or PDF file")).toBeTruthy();
 });
 
 it("keeps a dropped file selected after a server error and allows retry", async () => {
@@ -51,10 +51,33 @@ it("keeps a dropped file selected after a server error and allows retry", async 
     .mockRejectedValueOnce(new TypeError("network"));
   vi.stubGlobal("fetch", post);
   render(<Upload />);
-  fireEvent.drop(screen.getByText("Drop your CSV here"), {dataTransfer: {files:[csv]}});
+  fireEvent.drop(screen.getByText("Drop your CSV or PDF here"), {dataTransfer: {files:[csv]}});
   fireEvent.click(screen.getByRole("button"));
   expect(await screen.findByText("Line 3: invalid date")).toBeTruthy();
   expect(screen.getByText("bank.csv")).toBeTruthy();
   fireEvent.click(screen.getByRole("button"));
   expect(await screen.findByText(/Could not reach/)).toBeTruthy();
+});
+
+it("clears the password after a failed attempt and never sends it with a new CSV", async () => {
+  const post = vi.fn().mockImplementation(() => Promise.resolve(Response.json({
+    detail: {code:"pdf_password",message:"Password required"}
+  }, {status:422})));
+  vi.stubGlobal("fetch",post);
+  render(<Upload/>);
+  select(new File(["%PDF-"],"statement.PDF"));
+  fireEvent.click(screen.getByRole("button"));
+  const password = await screen.findByLabelText(/PDF password/);
+  expect(password.getAttribute("type")).toBe("password");
+  fireEvent.change(password,{target:{value:" secret "}});
+  fireEvent.click(screen.getByRole("button"));
+  await screen.findByText("Password required");
+  expect(post.mock.calls[1][1].body.get("password")).toBe(" secret ");
+  expect((password as HTMLInputElement).value).toBe("");
+  select(csv);
+  expect(screen.queryByLabelText(/PDF password/)).toBeNull();
+  post.mockResolvedValueOnce(Response.json({detail:"CSV error"},{status:422}));
+  fireEvent.click(screen.getByRole("button"));
+  await screen.findByText("CSV error");
+  expect(post.mock.calls[2][1].body.has("password")).toBe(false);
 });

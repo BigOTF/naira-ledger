@@ -16,7 +16,7 @@ _ALIASES = {
 _FIELDS = {"date", "description", "amount", "debit", "credit", "balance"}
 
 
-def _header(row: list[str]) -> dict[str, int] | None:
+def map_header(row: list[str]) -> dict[str, int] | None:
     names = [" ".join(cell.lower().split()) for cell in row]
     names = [_ALIASES.get(name, name) for name in names]
     columns = {name: i for i, name in enumerate(names) if name in _FIELDS}
@@ -32,7 +32,7 @@ def _header(row: list[str]) -> dict[str, int] | None:
     return columns
 
 
-def _transaction(line: int, fields: dict[str, str]) -> Transaction:
+def build_transaction(line: int, fields: dict[str, str]) -> Transaction:
     if not fields["description"].strip():
         raise ValueError("Missing description")
     amount = parse_amount(
@@ -75,12 +75,14 @@ def parse_csv(data: bytes) -> list[Transaction]:
             if not any(cell.strip() for cell in row):
                 continue
             if columns is None:
-                columns = _header(row)
+                columns = map_header(row)
                 width = len(row)
                 continue
             if len(row) != width:
                 raise ValueError("Wrong column count")
-            result.append(_transaction(line, {k: row[i] for k, i in columns.items()}))
+            result.append(
+                build_transaction(line, {k: row[i] for k, i in columns.items()})
+            )
     except csv.Error:
         raise ValueError(f"Line {line}: malformed CSV") from None
     except ValueError as error:

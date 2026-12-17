@@ -27,7 +27,7 @@ export default function Home() {
         </section>
         <Upload />
       </main>
-      <footer><strong>Before uploading</strong> Export your statement as CSV with a date, a description, and either a signed amount or separate debit and credit columns.</footer>
+      <footer><strong>Before uploading</strong> Choose a CSV or a PDF with selectable text and transaction columns. For locked PDFs, enter the opening password when prompted. For scanned statements, export a CSV from your bank.</footer>
     </>
   );
 }

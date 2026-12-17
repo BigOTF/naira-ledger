@@ -1,6 +1,6 @@
 # Naira Ledger
 
-Naira Ledger imports a Nigerian bank CSV, categorises transactions, highlights unusual
+Naira Ledger imports a Nigerian bank CSV or PDF, categorises transactions, highlights unusual
 activity and answers questions using read-only SQLite queries. The upload and review
 screens run without model credentials. Use synthetic statements for this local demo.
 
@@ -45,11 +45,31 @@ Keep credentials out of frontend variables and Git.
 4. Select **Upload another statement** and choose `split.csv`. Chat history resets.
    The same question now has an expected total of ₦2,500.00.
 
+## PDF statements
+
+Select **Analyse statement** with a text-based PDF. If the file requires an opening
+password, enter it in the masked field and select **Unlock and analyse**. A wrong
+password clears the field and keeps your file selected. The synthetic two-page
+example [locked.pdf](api/tests/fixtures/locked.pdf) uses `demo-only` and should
+show three transactions with ₦261.00 in debits.
+
+The API accepts a multipart file and optional `password` form field at `POST /upload`.
+It returns HTTP 422 with `detail.code = pdf_password` when a password is needed or
+incorrect. The API opens the PDF in memory. It does not store the password or send
+the file to a model. The imported transaction data is stored **unencrypted** in SQLite.
+Only use a trusted local API or HTTPS.
+
+The limit is 2 MiB per file and 100 pages per PDF. Use statements with selectable
+text, a ruled or aligned table and a header on each page. Scanned images, cover
+pages without transactions and unsupported layouts may require a CSV export.
+Compare the imported counts and totals with your original statement, especially
+when the bank uses a new layout.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-    UI[Next.js] -->|POST /upload| CSV[FastAPI CSV ingestion]
+    UI[Next.js] -->|POST /upload| CSV[FastAPI CSV and PDF ingestion]
     CSV --> Rules[Normalisation and categories]
     Rules --> DB[(SQLite per statement)]
     UI -->|GET /transactions and /flags| Review[Review and flag rules]

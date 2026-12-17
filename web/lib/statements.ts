@@ -23,12 +23,18 @@ export async function askStatement(id: string, question: string, signal: AbortSi
   return data;
 }
 
-export async function uploadStatement(file: File): Promise<Receipt> {
+export class PdfPasswordError extends Error {}
+
+export async function uploadStatement(file: File, password?: string): Promise<Receipt> {
   const body = new FormData();
   body.append("file", file);
+  if (password) body.append("password", password);
   const response = await fetch(`${api}/upload`, { method: "POST", body });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    if (data?.detail?.code === "pdf_password") {
+      throw new PdfPasswordError(data.detail.message);
+    }
     throw new Error(typeof data?.detail === "string" ? data.detail : "Upload failed. Try again.");
   }
   if (!data?.statement_id || !Number.isInteger(data.transaction_count)) {
