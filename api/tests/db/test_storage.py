@@ -5,8 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from app.ingest import parse_csv
-from app.storage import StatementStore, StoredTransaction
+from app.db.storage import StatementStore
+from app.models.transactions import StoredTransaction
+from app.services.ingest import parse_csv
 
 
 def test_roundtrip(tmp_path):

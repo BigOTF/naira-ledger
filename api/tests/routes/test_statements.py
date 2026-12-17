@@ -4,9 +4,10 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from app.constants.limits import MAX_FILE_BYTES
+from app.db.storage import StatementStore
 from app.main import app
-from app.statements import MAX_FILE_BYTES, get_store
-from app.storage import StatementStore
+from app.routes.dependencies import get_store
 
 
 @pytest.fixture
@@ -20,7 +21,7 @@ def client(tmp_path):
 
 
 def _upload(client, name):
-    data = (Path(__file__).parent / "fixtures" / f"{name}.csv").read_bytes()
+    data = (Path(__file__).parents[1] / "fixtures" / f"{name}.csv").read_bytes()
     response = client.post(
         "/upload", files={"file": ("statement.csv", data, "text/csv")}
     )
@@ -79,3 +80,18 @@ def test_invalid_uploads(client, tmp_path):
             client.post("/upload", files={"file": ("a.csv", data)}).status_code == code
         )
     assert not list(tmp_path.iterdir())
+
+
+def test_default_storage_location():
+    assert get_store().root == Path(__file__).resolve().parents[2] / "statements"
+
+
+def test_api_contract():
+    paths = app.openapi()["paths"]
+    for path, method in [
+        ("/health", "get"),
+        ("/upload", "post"),
+        ("/transactions", "get"),
+        ("/flags", "get"),
+    ]:
+        assert method in paths[path]

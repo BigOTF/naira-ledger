@@ -1,21 +1,8 @@
 import csv
-from dataclasses import dataclass
-from datetime import datetime
 from io import StringIO
-from typing import Literal
 
-from app.normalise import parse_amount, parse_balance, parse_date
-
-
-@dataclass(frozen=True)
-class Transaction:
-    source_line: int
-    date: datetime
-    description: str
-    amount_kobo: int
-    direction: Literal["debit", "credit"]
-    balance_kobo: int | None
-
+from app.models.transactions import Transaction
+from app.utils.normalise import parse_amount, parse_balance, parse_date
 
 _ALIASES = {
     "transaction date": "date",

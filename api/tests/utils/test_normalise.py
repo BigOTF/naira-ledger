@@ -2,7 +2,8 @@ from datetime import datetime
 
 import pytest
 
-from app.normalise import Amount, parse_amount, parse_balance, parse_date, parse_kobo
+from app.models.transactions import Amount
+from app.utils.normalise import parse_amount, parse_balance, parse_date, parse_kobo
 
 
 @pytest.mark.parametrize(

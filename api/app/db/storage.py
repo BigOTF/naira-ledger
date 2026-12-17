@@ -1,19 +1,12 @@
 import sqlite3
 from contextlib import closing
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from app.categorise import categorise
-from app.ingest import Transaction
-
-
-@dataclass(frozen=True)
-class StoredTransaction(Transaction):
-    id: int
-    category: str
-
+from app.models.transactions import StoredTransaction, Transaction
+from app.services.categorise import categorise
 
 _SCHEMA = """
 CREATE TABLE transactions (

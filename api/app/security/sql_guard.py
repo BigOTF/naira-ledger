@@ -6,7 +6,8 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
-from app.storage import StatementStore
+from app.constants.limits import MAX_ROWS
+from app.db.storage import StatementStore
 
 _NODES = frozenset(
     [
@@ -68,7 +69,6 @@ _FUNCTIONS = {
     "like",
     "coalesce",
 }
-_MAX_ROWS = 1000
 
 
 def validate_sql(sql: str) -> str:
@@ -143,9 +143,9 @@ def run_query(store: StatementStore, statement_id: UUID, sql: str) -> list[dict]
             names = [column[0].casefold() for column in cursor.description]
             if len(set(names)) != len(names):
                 raise ValueError("Use unique output names")
-            rows = cursor.fetchmany(_MAX_ROWS + 1)
+            rows = cursor.fetchmany(MAX_ROWS + 1)
         except sqlite3.Error as error:
             raise ValueError(f"SQLite query failed: {error}") from error
-        if len(rows) > _MAX_ROWS:
+        if len(rows) > MAX_ROWS:
             raise ValueError("Too many results, aggregate or limit to 1000 rows")
         return [dict(row) for row in rows]

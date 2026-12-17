@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
-from typing import Literal, NamedTuple
+
+from app.models.transactions import Amount
 
 _MONTHS = [
     "jan",
@@ -26,11 +27,6 @@ _MONEY = re.compile(
     r"(?P<whole>[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.(?P<fraction>[0-9]{1,2}))?",
     re.IGNORECASE,
 )
-
-
-class Amount(NamedTuple):
-    amount_kobo: int
-    direction: Literal["debit", "credit"]
 
 
 def parse_date(value: str) -> datetime:

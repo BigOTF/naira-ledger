@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from app.flags import find_flags
-from app.ingest import parse_csv
-from app.storage import StatementStore, StoredTransaction
+from app.db.storage import StatementStore
+from app.models.transactions import StoredTransaction
+from app.services.flags import find_flags
+from app.services.ingest import parse_csv
 
 
 def _row(i, amount):
@@ -17,7 +18,9 @@ def _row(i, amount):
 
 def test_repeated_ride(tmp_path):
     store = StatementStore(tmp_path)
-    rows = parse_csv((Path(__file__).parent / "fixtures" / "signed.csv").read_bytes())
+    rows = parse_csv(
+        (Path(__file__).parents[1] / "fixtures" / "signed.csv").read_bytes()
+    )
     (flag,) = find_flags(store.read(store.save(rows)))
     assert (flag.transaction_id, flag.kind) == (3, "possible_duplicate")
     assert "transaction 2" in flag.reason

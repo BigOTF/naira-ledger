@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from app.ingest import parse_csv
+from app.services.ingest import parse_csv
 
 
 @pytest.mark.parametrize(
@@ -14,7 +14,9 @@ from app.ingest import parse_csv
     ],
 )
 def test_fixtures(name, first, changes):
-    rows = parse_csv((Path(__file__).parent / "fixtures" / f"{name}.csv").read_bytes())
+    rows = parse_csv(
+        (Path(__file__).parents[1] / "fixtures" / f"{name}.csv").read_bytes()
+    )
     balance = 0
     for line, (row, change) in enumerate(zip(rows, changes, strict=True), first):
         balance += change

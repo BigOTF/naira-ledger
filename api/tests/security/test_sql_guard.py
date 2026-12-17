@@ -5,15 +5,15 @@ from uuid import uuid4
 
 import pytest
 
-from app.ingest import parse_csv
-from app.sql_guard import _authorise, run_query
-from app.storage import StatementStore
+from app.db.storage import StatementStore
+from app.security.sql_guard import _authorise, run_query
+from app.services.ingest import parse_csv
 
 
 @pytest.fixture
 def statement(tmp_path):
     store = StatementStore(tmp_path)
-    data = (Path(__file__).parent / "fixtures" / "signed.csv").read_bytes()
+    data = (Path(__file__).parents[1] / "fixtures" / "signed.csv").read_bytes()
     return store, store.save(parse_csv(data))
 
 

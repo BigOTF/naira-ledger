@@ -1,6 +1,6 @@
 import pytest
 
-from app.categorise import categorise
+from app.services.categorise import categorise
 
 
 @pytest.mark.parametrize(

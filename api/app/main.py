@@ -1,11 +1,7 @@
 from fastapi import FastAPI
 
-from app.statements import router
+from app.routes import health, statements
 
 app = FastAPI()
-app.include_router(router)
-
-
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+app.include_router(health.router)
+app.include_router(statements.router)

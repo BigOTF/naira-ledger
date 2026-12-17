@@ -1,17 +1,7 @@
 from collections import defaultdict
-from dataclasses import dataclass
 
-from app.storage import StoredTransaction
-
-_FEE_LIMIT_KOBO = 50_000
-_MIN_SAMPLE = 5
-
-
-@dataclass(frozen=True)
-class Flag:
-    transaction_id: int
-    kind: str
-    reason: str
+from app.constants.limits import FEE_LIMIT_KOBO, MIN_SAMPLE
+from app.models.transactions import Flag, StoredTransaction
 
 
 def find_flags(rows: list[StoredTransaction]) -> list[Flag]:
@@ -21,7 +11,7 @@ def find_flags(rows: list[StoredTransaction]) -> list[Flag]:
             groups[row.category].append(row.amount_kobo)
     twice_median = {}
     for category, amounts in groups.items():
-        if len(amounts) >= _MIN_SAMPLE:
+        if len(amounts) >= MIN_SAMPLE:
             amounts.sort()
             twice_median[category] = (
                 amounts[(len(amounts) - 1) // 2] + amounts[len(amounts) // 2]
@@ -47,12 +37,12 @@ def find_flags(rows: list[StoredTransaction]) -> list[Flag]:
             )
         if row.direction != "debit":
             continue
-        if row.category == "fees" and row.amount_kobo > _FEE_LIMIT_KOBO:
+        if row.category == "fees" and row.amount_kobo > FEE_LIMIT_KOBO:
             flags.append(
                 Flag(
                     row.id,
                     "unusual_fee",
-                    f"Fee exceeds the review threshold of ₦{_FEE_LIMIT_KOBO // 100}.",
+                    f"Fee exceeds the review threshold of ₦{FEE_LIMIT_KOBO // 100}.",
                 )
             )
         median = twice_median.get(row.category)

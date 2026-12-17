@@ -30,11 +30,20 @@ fee narrations. Preserve original narrations for review.
 - Keep `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `*.db`, `node_modules/`,
   `.next/` and `.env` ignored.
 
+### Backend packages
+
+- Keep `api/app/main.py` for application assembly. Put HTTP handlers and FastAPI
+  dependencies in `routes/`, response schemas in `schemas/` and domain types in `models/`.
+- Put business logic in `services/`, field helpers in `utils/`, SQLite storage in `db/`
+  and SQL validation and guarded execution in `security/`.
+- Keep configurable thresholds in `constants/limits.py` and private patterns beside their logic.
+  Mirror these packages in `api/tests/` and share CSVs from `api/tests/fixtures/`.
+
 ## Constraints
 
 - All money is NGN. Parse text exactly and store integer kobo. Never use floats for money.
 - Route all model calls through `api/app/llm.py`. Never call an LLM SDK elsewhere.
-- Validate every generated query in `api/app/sql_guard.py`, including retries. Require one
+- Validate every generated query in `api/app/security/sql_guard.py`, including retries. Require one
   read-only SELECT over the allow-listed table and execute only on a read-only connection
   scoped to the selected statement. Reject unsupported SQL before execution.
 - Use synthetic data for fixtures and demos. Keep secrets and raw statements out of logs.
@@ -58,6 +67,13 @@ fee narrations. Preserve original narrations for review.
 
 ## Plan
 
+- [x] **Backend organisation (after step 8).** Group modules under `api/app/` by responsibility
+  and mirror them under `api/tests/`. Extract existing Amount, Transaction, StoredTransaction,
+  Flag, Receipt and Page types, shared limits and route dependencies without changing
+  signatures, data shapes or HTTP paths. Keep `app.main:app` and CSV locations stable.
+  Test default storage location and OpenAPI routes in addition to existing behaviour.
+  From `api/` run `uv run pytest` and `uv run ruff check .`.
+
 - [x] 0. **Monorepo foundation.** Verify the uv project, dependencies and health endpoint under `api/`. Check layout, ignore rules, uv sync, pytest and Ruff.
 - [x] 1. **Statement examples.** Create three synthetic CSVs covering split columns, signed amounts and junk headers. Test fixture structure and independently calculated counts and kobo totals.
   - Add UTF-8 files under `api/tests/fixtures/` with six transactions each. Use date,
@@ -72,7 +88,7 @@ fee narrations. Preserve original narrations for review.
     kobo and every running balance against independent expectations. No application parser.
   - From `api/` run `uv run pytest tests/test_fixtures.py`, `uv run pytest` and `uv run ruff check .`.
 - [x] 2. **Field normalisation.** Parse dates, amounts, direction and balance. Test symbols, commas, blanks, conflicting columns, invalid dates and sub-kobo precision.
-  - Create `api/app/normalise.py` for individual CSV cells. Leave headers and rows to step 3.
+  - Create `api/app/utils/normalise.py` for individual CSV cells. Leave headers and rows to step 3.
   - `parse_date(value: str) -> datetime` accepts both day-first formats with optional
     HH:MM or HH:MM:SS. Preserve local time and use midnight for dates alone.
   - `parse_kobo(value: str) -> int` validates grouping, optional sign and ₦ or NGN,
@@ -82,59 +98,59 @@ fee narrations. Preserve original narrations for review.
     returns a named tuple with positive integer amount_kobo and direction (debit or credit).
     Require one signed nonzero amount or one positive split side. Allow a blank or zero
     opposite side. Reject mixed layouts, negative split values and missing movements.
-  - In `api/tests/test_normalise.py` test valid and invalid dates, times, exact kobo,
+  - In `api/tests/utils/test_normalise.py` test valid and invalid dates, times, exact kobo,
     malformed grouping, excess precision, optional balances and all direction conflicts.
     From `api/` run `uv run pytest tests/test_normalise.py`, `uv run pytest` and `uv run ruff check .`.
 - [x] 3. **CSV ingestion.** Detect headers, map aliases and return typed rows with source lines and errors. Compare all fixtures with expected rows and test malformed files.
-  - Add `api/app/ingest.py` with `parse_csv(data: bytes) -> list[Transaction]`.
+  - Add `api/app/services/ingest.py` with `parse_csv(data: bytes) -> list[Transaction]`.
   - Transaction carries source_line, date (datetime), original description, amount_kobo,
     direction and optional balance_kobo. Reject the whole file on a line-specific error.
-  - In `api/tests/test_ingest.py` check all fixture movements, BOM, quoted lines,
+  - In `api/tests/services/test_ingest.py` check all fixture movements, BOM, quoted lines,
     missing or ambiguous headers, bad encoding, malformed rows and invalid fields.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [x] 4. **Statement storage.** Persist each upload in isolated SQLite storage with stable transaction IDs. Test exact round trips, rollback and separation between uploads.
-  - Add `api/app/storage.py` with `StatementStore(root: Path)`, `save(rows: list[Transaction]) -> UUID`,
+  - Add `api/app/db/storage.py` with `StatementStore(root: Path)`, `save(rows: list[Transaction]) -> UUID`,
     `read(statement_id: UUID) -> list[StoredTransaction]` and `connect(statement_id: UUID) -> Connection`.
   - Preserve transaction fields and add a one-based id in input order. Write atomically,
     read by UUID only and reject missing statements without creating databases.
-  - In `api/tests/test_storage.py` verify exact fields, stable IDs, isolation, empty input,
+  - In `api/tests/db/test_storage.py` verify exact fields, stable IDs, isolation, empty input,
     failed inserts, missing IDs and read-only connections.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [x] 5. **Categorisation.** Apply ordered narration rules with an explicit unknown category. Test noisy labels, overlapping matches, transfers, fees and unknowns.
-  - Add `api/app/categorise.py` with `categorise(description: str) -> str`. Match
+  - Add `api/app/services/categorise.py` with `categorise(description: str) -> str`. Match
     case-insensitive whole words, prioritising fees and refunds over merchant or channel.
-  - Update `api/app/storage.py` and `api/tests/test_storage.py` to persist category text
+  - Update `api/app/db/storage.py` and `api/tests/db/test_storage.py` to persist category text
     at import while preserving narration. Use unknown for unrecognised descriptions.
   - Cover noisy punctuation, overlaps, fee and transfer labels, false substrings and
-    category round trips in `api/tests/test_categorise.py` and the storage suite.
+    category round trips in `api/tests/services/test_categorise.py` and the storage suite.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [x] 6. **Unusual activity.** Explain possible duplicates, spending outliers and unusual fees. Test known flags, normal transactions, small samples and boundary amounts.
-  - Add `api/app/flags.py` with `find_flags(rows: list[StoredTransaction]) -> list[Flag]`.
+  - Add `api/app/services/flags.py` with `find_flags(rows: list[StoredTransaction]) -> list[Flag]`.
     Each Flag includes transaction_id, kind and reason. Keep input order.
   - Flag later matches by timestamp, normalised narration, direction and amount.
     Flag fees above ₦500 and other debits above three times their category median
     with at least five observations. Use integer comparisons even for even samples.
   - Test the repeated fixture ride, near matches, normal spending, credits, sample size,
-    fee and median boundaries in `api/tests/test_flags.py`.
+    fee and median boundaries in `api/tests/services/test_flags.py`.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [x] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
-  - Add `api/app/statements.py` and register its router in `api/app/main.py`.
+  - Add `api/app/routes/statements.py` and register its router in `api/app/main.py`.
     Add python-multipart through uv in `api/pyproject.toml` and `api/uv.lock`.
   - `upload(file: UploadFile) -> Receipt` at POST /upload returns statement_id and
     transaction_count. Reject files above 2 MiB, empty data and malformed CSVs.
   - GET /transactions uses `transactions(statement_id: UUID, offset=0, limit=50) -> Page`
     with items and total. GET /flags uses `flags(statement_id: UUID) -> list[Flag]`.
   - Test all three uploads, isolation, pagination bounds, flags, unknown IDs and rejected
-    files in `api/tests/test_statements.py` using temporary storage.
+    files in `api/tests/routes/test_statements.py` using temporary storage.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [x] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
-  - Add `api/app/sql_guard.py` with `validate_sql(sql: str) -> str` for a single
+  - Add `api/app/security/sql_guard.py` with `validate_sql(sql: str) -> str` for a single
     SQLite SELECT from transactions. Allow common projections, filters, grouping,
     sorting and integer aggregates. Reject joins, subqueries, CTEs and unsupported functions.
   - `run_query(store: StatementStore, statement_id: UUID, sql: str) -> list[dict]`
     validates before opening the selected read-only connection. Restrict SQLite actions,
     query work and returned rows. Reject invalid queries with ValueError.
-  - In `api/tests/test_sql_guard.py` cover totals, date filters, statement isolation,
+  - In `api/tests/security/test_sql_guard.py` cover totals, date filters, statement isolation,
     forbidden tables and nested references, writes, multiple statements, functions
     and independent SQLite enforcement.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
@@ -150,11 +166,13 @@ fee narrations. Preserve original narrations for review.
 - **Done** — Steps 0–8 through read-only SQL.
 - **In progress** — None.
 - **Up next** — Step 9, question answering.
-- **Handoff notes** — The backend files were already staged when verified. No frontend exists.
+- **Handoff notes** — The backend package refactor is complete. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
+
+- 2026-12-17 — Reorganised backend packages and tests before step 9. All 127 tests and Ruff passed.
 
 - 2026-12-17 — Step 8 completed read-only SQL. Pytest and Ruff passed.
 - 2026-12-17 — Step 7 completed statement API. Pytest and Ruff passed.
@@ -167,6 +185,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep domain types separate from HTTP schemas and preserve `app.main:app` as the entry point.
 
 - Use a restricted single-table SELECT subset with a SQLite authorizer, read-only mode, strict quoted identifiers, a VM work budget and a 1,000-row result cap.
 - Accept up to 2 MiB per CSV, paginate by input order and calculate flags across the entire selected statement.
