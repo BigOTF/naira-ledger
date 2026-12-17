@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Review from "./review";
 import { uploadStatement, type Receipt } from "../lib/statements";
 
 export default function Upload() {
@@ -42,12 +43,13 @@ export default function Upload() {
   }
 
   if (receipt) {
-    return <section className="upload" role="status">
-      <span className="symbol">✓</span>
-      <h2>Statement imported</h2>
-      <p className="filename">{file?.name}</p>
+    return <section className="workspace">
+      <div className="toolbar">
+      <h1 className="filename">{file?.name}</h1>
       <p>{receipt.transaction_count} {receipt.transaction_count === 1 ? "transaction" : "transactions"} processed.</p>
       <button onClick={() => { setReceipt(null); setFile(null); }}>Upload another statement</button>
+      </div>
+      <Review key={receipt.statement_id} id={receipt.statement_id} />
     </section>;
   }
 

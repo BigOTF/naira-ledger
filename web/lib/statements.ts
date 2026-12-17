@@ -1,3 +1,5 @@
+import { parse } from "lossless-json";
+
 export type Receipt = { statement_id: string; transaction_count: number };
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -14,4 +16,39 @@ export async function uploadStatement(file: File): Promise<Receipt> {
     throw new Error("Unexpected upload receipt. Check the API.");
   }
   return data;
+}
+
+export type Transaction = {
+  id: number; description: string; date: string; category: string;
+  direction: "debit" | "credit"; amount_kobo: bigint; balance_kobo: bigint | null;
+};
+type Flag = { transaction_id: number; kind: string; reason: string };
+
+async function get(path: string, signal: AbortSignal) {
+  const response = await fetch(api + path, {signal, cache: "no-store"});
+  if (!response.ok) throw new Error("Statement unavailable");
+  return response.text();
+}
+
+export async function loadReview(id: string, signal: AbortSignal) {
+  const query = "?statement_id=" + encodeURIComponent(id);
+  const rows: Transaction[] = [];
+  for (;;) {
+    const text = await get("/transactions" + query + "&limit=200&offset=" + rows.length, signal);
+    const page = parse(text, (key, value) =>
+      key.endsWith("_kobo") && value !== null ? BigInt(String(value)) : value,
+      raw => raw.length > 15 ? BigInt(raw) : Number(raw)
+    ) as { items: Transaction[]; total: number };
+    rows.push(...page.items);
+    if (rows.length >= page.total) break;
+    if (!page.items.length) throw new Error("Incomplete statement");
+  }
+  const flags: Flag[] = JSON.parse(await get("/flags" + query, signal));
+  return {rows, flags};
+}
+
+export function money(value: bigint) {
+  const n = value < 0 ? -value : value;
+  return (value < 0 ? "−" : "") + "₦" + (n / BigInt(100)).toLocaleString("en-NG")
+    + "." + String(n % BigInt(100)).padStart(2, "0");
 }

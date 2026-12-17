@@ -179,21 +179,29 @@ fee narrations. Preserve original narrations for review.
     localhost:3000 and rejected origins in api/tests/routes/test_cors.py.
   - From api/ run uv run pytest and uv run ruff check . From web/ run npm test,
     npm run lint and npm run build.
-- [ ] 12. **Statement review.** Display transactions, categories, NGN amounts and explained flags. Test formatting, filtering, empty states and switching statements.
+- [x] 12. **Statement review.** Display transactions, categories, NGN amounts and explained flags. Test formatting, filtering, empty states and switching statements.
+  - Update web/app/page.tsx, globals.css, components/upload.tsx and lib/statements.ts.
+    Add components/review.tsx and review.test.tsx. Use lossless-json via npm for large integers.
+  - loadReview(id, signal) returns all paginated transactions and flags. Format bigint kobo
+    with money(value). Review filters by description, category and flag and pages the results.
+  - Test exact values, no matches, flag reasons, failed loads and switching IDs. Run
+    uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/.
 - [ ] 13. **Question UI.** Add statement-scoped chat with loading, answer and error states. Test submission, failure recovery and stale answers after changing statements.
 - [ ] 14. **End-to-end demo and documentation.** Exercise upload through review and questions in a browser. Document setup, architecture, privacy, limitations and measured results in README. Verify clean setup, browser tests, both suites, lint and production build.
 
 ## Status
 
-- **Done** — Steps 0–9, offline scoring for step 10 and the step 11 upload UI.
+- **Done** — Steps 0–9, offline evaluation and steps 11–12.
 - **In progress** — None.
-- **Up next** — Step 10 live evaluation after credentials are configured. Step 12 awaits instruction.
+- **Up next** — Step 13, statement questions.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Run step 10 separately for each provider after
   the user adds keys. Never present simulated results as measured model accuracy.
 
 ## Log
+
+- 2026-12-17 — Step 12 added searchable transactions, statement totals and explained flags. 137 API and 6 web tests, lint and type checks passed.
 
 - 2026-12-17 — Step 11 added Next.js upload and scoped CORS. 137 backend tests, three frontend tests, both linters and production build passed.
 
@@ -214,6 +222,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Load all pages before filtering. Preserve integer kobo with lossless JSON parsing and BigInt.
 
 - Use localhost:3000 for the upload client and NEXT_PUBLIC_API_URL for the API origin. Keep all model credentials server-side.
 
