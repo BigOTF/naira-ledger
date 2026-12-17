@@ -170,21 +170,32 @@ fee narrations. Preserve original narrations for review.
   - Check expected values with independent SQL, retries, wrong shapes and errors.
     From api/ run uv run pytest and uv run ruff check . After keys are added run
     uv run python -m evaluation.run groq and uv run python -m evaluation.run google.
-- [ ] 11. **Web foundation and upload.** Generate Next.js, configure test and lint scripts, connect the API and scope CORS. Test file selection, upload success and errors, allowed origins and production build.
+- [x] 11. **Web foundation and upload.** Generate Next.js, configure test and lint scripts, connect the API and scope CORS. Test file selection, upload success and errors, allowed origins and production build.
+  - Generate web/ with the root scaffold command. Update app/layout.tsx, page.tsx,
+    globals.css, package.json and lockfile. Add components/upload.tsx, its tests and
+    lib/statements.ts with uploadStatement(file: File) -> Promise<Receipt>.
+  - Submit multipart file and display transaction_count. Test invalid files, selection,
+    upload, server errors and retry. Add scoped CORS in api/app/main.py and test
+    localhost:3000 and rejected origins in api/tests/routes/test_cors.py.
+  - From api/ run uv run pytest and uv run ruff check . From web/ run npm test,
+    npm run lint and npm run build.
 - [ ] 12. **Statement review.** Display transactions, categories, NGN amounts and explained flags. Test formatting, filtering, empty states and switching statements.
 - [ ] 13. **Question UI.** Add statement-scoped chat with loading, answer and error states. Test submission, failure recovery and stale answers after changing statements.
 - [ ] 14. **End-to-end demo and documentation.** Exercise upload through review and questions in a browser. Document setup, architecture, privacy, limitations and measured results in README. Verify clean setup, browser tests, both suites, lint and production build.
 
 ## Status
 
-- **Done** — Steps 0–9 and the offline evaluation harness.
+- **Done** — Steps 0–9, offline scoring for step 10 and the step 11 upload UI.
 - **In progress** — None.
-- **Up next** — Step 11, web foundation and upload. Live scores pending keys.
-- **Handoff notes** — The backend package refactor is complete. No frontend exists.
-  The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
-  model access. Never present simulated results as measured model accuracy.
+- **Up next** — Step 10 live evaluation after credentials are configured. Step 12 awaits instruction.
+- **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
+  localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
+  Set LLM_PROVIDER to groq or google. Run step 10 separately for each provider after
+  the user adds keys. Never present simulated results as measured model accuracy.
 
 ## Log
+
+- 2026-12-17 — Step 11 added Next.js upload and scoped CORS. 137 backend tests, three frontend tests, both linters and production build passed.
 
 - 2026-12-17 — Step 10 offline work verified 21 expected answers and scoring. 134 tests and Ruff passed. Live Groq and Gemini runs await keys.
 
@@ -203,6 +214,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Use localhost:3000 for the upload client and NEXT_PUBLIC_API_URL for the API origin. Keep all model credentials server-side.
 
 - Evaluate the same synthetic questions separately on each provider. A provider outage aborts the report instead of counting as incorrect SQL.
 
