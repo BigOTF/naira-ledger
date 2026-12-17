@@ -263,6 +263,8 @@ fee narrations. Preserve original narrations for review.
 - [x] 25. **Accounts and statement history.** Add api/app/db/accounts.py, routes/accounts.py, dependencies.py and main.py for register/login/logout, scoped Store and GET /history returning receipts with dates. Add web/components/account.tsx, page.tsx, upload.tsx and lib/statements.ts for guest access, session and reopening. Test bad passwords, expiry, logout, ownership and browser flow in tests/routes/test_accounts.py, tests/browser_server.py and web/e2e/statement.spec.ts. Update README. Run npm run build and npm run test:e2e.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 25a. **Motion controls.** Add web/components/picker.tsx (label, value, options, onChange), integrate review.tsx and globals.css, npm dependencies and keyboard/scroll tests in review.test.tsx and e2e/statement.spec.ts. Respect reduced motion. Run uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/.
+
 ## Status
 
 - **Done** — Steps 0–9 and 11–25. Step 10 has offline checks and live Gemini results.
@@ -274,6 +276,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 25a completed motion controls. Both suites and linters passed.
 
 - 2026-12-17 — Step 25 completed accounts and statement history. Both suites and linters passed.
 
@@ -322,6 +326,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Use Radix for keyboard selection and Framer Motion for menu entry, chevrons and scroll progress.
 
 - Keep guests separate from accounts, use revocable 12-hour bearer sessions and leave legacy databases unassigned. Production build and three browser tests passed.
 

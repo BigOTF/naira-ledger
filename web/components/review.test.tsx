@@ -19,7 +19,7 @@ it("filters across pages and explains flags",async()=>{
   fireEvent.click(screen.getByText("Flagged only"));
   expect(screen.queryByText("Lunch")).toBeNull();
   expect(screen.getByText(/Matches another ride/)).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Category"),{target:{value:"food"}});
+  fireEvent.keyDown(screen.getByLabelText("Category"),{key:"f"});
   expect(screen.getByText("No matching transactions.")).toBeTruthy();
 });
 

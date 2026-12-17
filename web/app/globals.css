@@ -111,6 +111,10 @@ body:has(.workspace) .banknote { display:none; }
 .search { flex:1; position:relative; }
 .search svg { position:absolute; left:12px; color:var(--soft); }
 .search input { width:100%; padding-left:36px; }
+.scroll-meter {position:fixed;inset:0 0 auto;height:4px;transform-origin:left;background:linear-gradient(90deg,#3156ee,#17a992);z-index:5;pointer-events:none}
+.pick-menu {min-width:max(175px,var(--radix-select-trigger-width));max-height:min(320px,var(--radix-select-content-available-height));border-radius:15px;background:white;border:1px solid var(--line);box-shadow:0 14px 44px #19367925;padding:5px;z-index:10;transform-origin:var(--radix-select-content-transform-origin)}
+.pick-menu [role=option] {display:flex;justify-content:space-between;padding:9px 13px;font-size:14px;border-radius:9px;text-transform:capitalize;cursor:pointer}
+.pick-menu [data-highlighted],.pick-menu [data-state=checked] {background:#edf3ff;color:var(--blue);outline:none}
 .scroll { overflow-x:auto; }
 table { width:100%; text-align:left; font-size:14px; }
 th,td { padding:16px 9px; border-top:1px solid #edf0f7; }

@@ -27,8 +27,10 @@ test("account history survives logout and honours deletion",async({page})=>{
   await dialog.getByText(/12 transactions/).click();
   await expect(page.locator("tbody tr")).toHaveCount(12);
   const category=page.getByLabel("Edit category for transaction 2",{exact:true});
-  await category.selectOption("rent");
-  await expect(category).toHaveValue("rent");
+  await category.press("Enter");
+  await page.getByRole("option",{name:"rent",exact:true}).click();
+  await expect(category).toContainText("rent");
+  await expect(page.locator(".scroll-meter")).toBeVisible();
   await expect(page.locator(".legend")).toContainText("rent");
   await page.getByText("Privacy & deletion").click();
   page.once("dialog",d=>d.accept());

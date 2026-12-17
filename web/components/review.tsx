@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Flag, Search } from "lucide-react";
+import Picker,{ScrollMeter} from "./picker";
 import Dashboard from "./dashboard";
 import { correctCategory, loadReview, money } from "../lib/statements";
 
@@ -66,6 +67,7 @@ function Ledger({rows, flags,saving,change}:Data & {saving:boolean;change:(id:nu
   const breakdown = Array.from(amounts).sort((a,b) => a[1] === b[1] ? 0 : a[1] > b[1] ? -1 : 1);
   const colors = ["#3053ec","#17a992","#f7ad53","#9973ea","#f37991","#5db7ee","#68728b","#ad6391","#3d8276"];
   return <>
+    <ScrollMeter/>
     <div className="summary">
       <div><ArrowDownLeft/>Money in<strong>{total("credit")}</strong></div>
       <div><ArrowUpRight/>Money out<strong>{total("debit")}</strong></div>
@@ -90,10 +92,8 @@ function Ledger({rows, flags,saving,change}:Data & {saving:boolean;change:(id:nu
       <div className="toolbar filters">
         <label className="search"><Search/><input aria-label="Search descriptions" placeholder="Search descriptions" value={search}
           onChange={e => {setSearch(e.target.value); setPage(0);}}/></label>
-        <select aria-label="Category" value={category} onChange={e => {setCategory(e.target.value); setPage(0);}}>
-          <option value="">All categories</option>
-          {categories.map(c => <option key={c} value={c}>{c.replaceAll("_"," ")}</option>)}
-        </select>
+        <Picker label="Category" value={category} options={["",...categories]}
+          onChange={c=>{setCategory(c);setPage(0);}}/>
         <button aria-pressed={flagged} onClick={() => {setFlagged(!flagged); setPage(0);}}><Flag/>Flagged only</button>
       </div>
       {!visible.length ? <p role="status">No matching transactions.</p> :
@@ -104,10 +104,8 @@ function Ledger({rows, flags,saving,change}:Data & {saving:boolean;change:(id:nu
               <td>{row.date.slice(0,10).split("-").reverse().join("/")}</td>
               <td>{row.description}{reasons.get(row.id)?.map(reason =>
                 <small key={reason}>{reason}</small>)}</td>
-              <td><select className="tag" aria-label={"Edit category for transaction "+row.id}
-                disabled={saving} value={row.category} onChange={e=>{setPage(0);change(row.id,e.target.value);}}>
-                {choices.map(c=><option value={c} key={c}>{c.replaceAll("_"," ")}</option>)}
-              </select></td>
+              <td><Picker label={"Edit category for transaction "+row.id} options={choices}
+                disabled={saving} value={row.category} onChange={c=>{setPage(0);change(row.id,c);}}/></td>
               <td className={row.direction}>{money(row.direction==="debit" ? -row.amount_kobo : row.amount_kobo)}</td>
               <td>{row.balance_kobo === null ? "—" : money(row.balance_kobo)}</td>
             </tr>)}</tbody>
