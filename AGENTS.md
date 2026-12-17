@@ -260,9 +260,12 @@ fee narrations. Preserve original narrations for review.
 - [x] 24. **Statement privacy controls.** Add delete(UUID), schedule(UUID, days) and purge() in api/app/db/storage.py with POST routes in routes/statements.py and chat eviction in services/chat_memory.py. Add confirmation and optional expiry in web/components/upload.tsx and lib/statements.ts. Test isolation, expiry and repeated deletion in api/tests/routes/test_statements.py.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 25. **Accounts and statement history.** Add api/app/db/accounts.py, routes/accounts.py, dependencies.py and main.py for register/login/logout, scoped Store and GET /history returning receipts with dates. Add web/components/account.tsx, page.tsx, upload.tsx and lib/statements.ts for guest access, session and reopening. Test bad passwords, expiry, logout, ownership and browser flow in tests/routes/test_accounts.py, tests/browser_server.py and web/e2e/statement.spec.ts. Update README. Run npm run build and npm run test:e2e.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–24. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–25. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -271,6 +274,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 25 completed accounts and statement history. Both suites and linters passed.
 
 - 2026-12-17 — Step 24 completed statement privacy controls. Both suites and linters passed.
 
@@ -317,6 +322,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep guests separate from accounts, use revocable 12-hour bearer sessions and leave legacy databases unassigned. Production build and three browser tests passed.
 
 - Keep expiry opt-in and remove expired statement files and cached chat on the next statement request.
 

@@ -1,0 +1,82 @@
+"use client";
+
+import React, {useRef,useState} from "react";
+import {accountRequest, type Saved} from "../lib/statements";
+import {UserRound} from "lucide-react";
+
+export default function Account({open}:{open:(receipt?:Saved)=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [items,setItems]=useState<Saved[]>([]);
+  const [name,setName]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [register,setRegister]=useState(false);
+
+  async function refresh(){
+    setBusy(true);
+    setError("");
+    setItems([]);
+    setName(sessionStorage.getItem("ledger-name")||"");
+    try {setItems(await accountRequest("/history"));}
+    catch {setError("History unavailable. If your session expired, sign out and sign in again.");}
+    finally {setBusy(false);}
+  }
+  async function submit(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const form=event.currentTarget;
+    const data=new FormData(form);
+    setBusy(true);
+    setError("");
+    try{
+      const result=await accountRequest(register?"/account/register":"/account/login",Object.fromEntries(data));
+      sessionStorage.setItem("ledger-token",result.token);
+      sessionStorage.setItem("ledger-name",String(data.get("username")));
+      form.reset();
+      open();
+      await refresh();
+    }catch{setError("Check your credentials or try a different username.");}
+    finally{setBusy(false);}
+  }
+  async function logout(){
+    setBusy(true);
+    try {await accountRequest("/logout",{});}
+    catch {setError("Could not sign out. Check the connection and retry.");return;}
+    finally {setBusy(false);}
+    sessionStorage.removeItem("ledger-token");
+    sessionStorage.removeItem("ledger-name");
+    setItems([]);
+    setName("");
+    setRegister(false);
+    setError("");
+    open();
+    dialog.current?.close();
+  }
+  return <>
+    <button aria-label="Account and history" title="Account and history" className="secondary"
+      onClick={()=>{dialog.current?.showModal();void refresh();}}><UserRound/><span>History</span></button>
+    <dialog className="account" ref={dialog} aria-label="Account and history"
+      onClose={()=>dialog.current?.querySelector("form")?.reset()}>
+      <button className="close" aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button>
+      <h2>{name?"Signed in as "+name:register?"Create account":"Sign in"}</h2>
+      {name ? <button disabled={busy} className="secondary" onClick={logout}>Sign out</button> :
+        <>
+          <p>Sign in before uploading to keep statements across visits. Guest uploads stay separate in this tab.</p>
+          <form onSubmit={submit}>
+            <label>Username<input name="username" required pattern="[a-zA-Z0-9_\-]{3,32}" autoComplete="username"
+              placeholder="3–32 letters, numbers, _ or -"/></label>
+            <label>Password<input type="password" name="password" required minLength={12} maxLength={128}
+              autoComplete={register?"new-password":"current-password"} placeholder="12–128 characters"/></label>
+            <button className="primary" disabled={busy}>{register?"Register":"Sign in"}</button>
+          </form>
+          <button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}>{register?"Use existing account":"Create account"}</button>
+        </>}
+      {error && <p role="alert">{error}</p>}
+      <h3>{name?"Saved statements":"Guest history"}</h3>
+      {busy?"Please wait…":!items.length?"No statements here yet.":items.map(item=>
+        <button key={item.statement_id} className="secondary" onClick={()=>{open(item);dialog.current?.close();}}>
+          {item.first} – {item.last} · {item.transaction_count} transactions · {item.statement_id.slice(0,6)}
+          {item.expires && " · expires "+new Date(item.expires*1000).toLocaleDateString()}
+        </button>)}
+    </dialog>
+  </>;
+}

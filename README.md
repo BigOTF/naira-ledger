@@ -101,12 +101,30 @@ flowchart LR
 
 ## Privacy and limits
 
-The local demo has no user accounts or access control. Anyone with the statement
-ID and API access can read its results. Do not expose it publicly. Uploaded CSVs
-are parsed locally by default. Original descriptions and amounts persist in
-unencrypted `api/statements/*.db` files until removed. Changing statements clears
-the displayed session and leaves those files on disk. Review loads all transaction
-pages into browser memory. There is no saved statement picker.
+Open **History** to create an account or sign in before uploading. Choose a
+saved date range to reopen it. Usernames are case insensitive. The server stores
+salted password verifiers. Sessions last 12 hours and sign-out revokes the
+current token. The browser keeps bearer tokens in session storage. Guest uploads
+use a separate random tab credential. Closing the tab can lose access without
+deleting the files. Signing in leaves guest history separate.
+
+Statement requests require an Authorization bearer token. API clients can POST
+username and password as JSON to `/account/register` or `/account/login` and use
+the returned token for `/upload`, `/history`, review, chat and `/logout`.
+The local app has no account recovery or login throttling. Keep it private.
+Imported data stays unencrypted under `api/statements/<owner>/`. Older unowned
+files remain on disk outside account history. Re-upload originals to import them.
+Use **Privacy & deletion** to delete a statement now or schedule removal after
+1, 7 or 30 days. Cleanup runs on the next statement request after expiry.
+Deletion removes the database and local cached chat. It cannot erase screenshots,
+backup copies, previously rendered tabs or questions already sent to providers.
+
+The dashboard uses all transactions, including transfers. Select a bar to inspect
+spending or switch to monthly totals when multiple months are present. Recurring
+payments are estimates based on matching descriptions, intervals and debit
+amounts. Edit categories in the table to refresh totals and flags for that
+statement. For an interactive chat chart try “Chart my spending by category”.
+Charts require distinct group labels and at least two nonnegative totals.
 
 LangGraph keeps up to three questions per client IP and statement in memory.
 The API caches up to 128 sessions and ignores history after 30 minutes of inactivity.

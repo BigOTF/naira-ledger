@@ -22,6 +22,13 @@ header, .workspace { width:min(1240px,90%); margin:auto; }
 header { display:flex; align-items:center; justify-content:space-between; padding:27px 0; }
 .brand { font-size:22px; letter-spacing:-1px; font-weight:760; }
 .nav { gap:24px; font-size:14px; font-weight:600; }
+.account {overflow-wrap:anywhere;font-size:14px}
+.account form,.account label {display:grid;gap:8px}
+.account form,.account p,.account h3,.account .secondary {margin:14px 0}
+.account h3 {font-weight:700;font-size:17px}
+.account input {border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
+.account .secondary {text-align:left}
+@media(max-width:600px){.nav .secondary span{display:none}.nav{gap:10px}.nav .secondary{padding:8px}header{flex-wrap:wrap}}
 .help:hover,.sample:hover { color:var(--blue); }
 .currency { border-left:1px solid #d5dff1; padding-left:24px; }
 .currency i { width:22px; height:15px; background:linear-gradient(90deg,#03945e 33%,white 33% 66%,#03945e 66%); border-radius:3px; box-shadow:0 0 0 1px #00000008; }

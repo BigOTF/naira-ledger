@@ -4,6 +4,25 @@ export type Receipt = { statement_id: string; transaction_count: number };
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+export type Saved=Receipt & {first:string;last:string;expires:number|null};
+
+function authorized(url:string,options:RequestInit={}){
+  const headers=new Headers(options.headers);
+  let token=sessionStorage.getItem("ledger-token") || sessionStorage.getItem("ledger-guest");
+  if(!token){
+    token="guest-"+Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");
+    sessionStorage.setItem("ledger-guest",token);
+  }
+  headers.set("Authorization","Bearer "+token);
+  return fetch(url,{...options,headers,cache:"no-store"});
+}
+
+export async function accountRequest(path:string,data?:object){
+  const response=await authorized(api+path,data?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{});
+  if(!response.ok) throw new Error("Account request failed");
+  return response.json();
+}
+
 export type Answer = {
   chart?: [string,string][];
   answer: string;
@@ -12,7 +31,7 @@ export type Answer = {
 };
 
 export async function askStatement(id: string, question: string, signal: AbortSignal): Promise<Answer> {
-  const response = await fetch(api + "/ask", {
+  const response = await authorized(api + "/ask", {
     method: "POST", signal,
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({statement_id: id, question}),
@@ -25,13 +44,13 @@ export async function askStatement(id: string, question: string, signal: AbortSi
 }
 
 export async function correctCategory(statement_id:string,transaction_id:number,category:string){
-  const result=await fetch(api+"/category",{method:"POST",headers:{"Content-Type":"application/json"},
+  const result=await authorized(api+"/category",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({statement_id,transaction_id,category})});
   if(!result.ok) throw new Error("Category update failed");
 }
 
 export async function privacy(statement_id:string,action:"delete"|"schedule",days=0){
-  const response=await fetch(api+"/privacy",{method:"POST",headers:{"Content-Type":"application/json"},
+  const response=await authorized(api+"/privacy",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({statement_id,action,days})});
   if(!response.ok) throw new Error("Privacy update failed");
 }
@@ -42,7 +61,7 @@ export async function uploadStatement(file: File, password?: string): Promise<Re
   const body = new FormData();
   body.append("file", file);
   if (password) body.append("password", password);
-  const response = await fetch(`${api}/upload`, { method: "POST", body });
+  const response = await authorized(`${api}/upload`, { method: "POST", body });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     if (data?.detail?.code === "pdf_password") {
@@ -63,7 +82,7 @@ export type Transaction = {
 type Flag = { transaction_id: number; kind: string; reason: string };
 
 async function get(path: string, signal: AbortSignal) {
-  const response = await fetch(api + path, {signal, cache: "no-store"});
+  const response = await authorized(api + path, {signal, cache: "no-store"});
   if (!response.ok) throw new Error("Statement unavailable");
   return response.text();
 }

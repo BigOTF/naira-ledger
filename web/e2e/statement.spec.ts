@@ -1,6 +1,43 @@
 import path from "node:path";
 import { test, expect } from "@playwright/test";
 
+test("account history survives logout and honours deletion",async({page})=>{
+  await page.route("http://localhost:8000/**",route=>route.continue({
+    url:route.request().url().replace("http://localhost:8000","http://127.0.0.1:8100"),
+  }));
+  await page.goto("/");
+  const history=page.getByRole("button",{name:"Account and history"});
+  const dialog=page.getByRole("dialog");
+  async function login(first:boolean){
+    await history.click();
+    if(first) await dialog.getByRole("button",{name:"Create account"}).click();
+    await dialog.getByLabel("Username").fill("demo_user");
+    await dialog.getByLabel("Password").fill("synthetic-password");
+    await dialog.getByRole("button",{name:first?"Register":"Sign in"}).click();
+    await expect(dialog.getByText("Signed in as demo_user")).toBeVisible();
+  }
+  await login(true);
+  await page.keyboard.press("Escape");
+  await page.getByText("Try a sample statement").click();
+  await expect(page.locator("tbody tr")).toHaveCount(12);
+  await history.click();
+  await dialog.getByText("Sign out").click();
+  await expect(page.locator("tbody tr")).toHaveCount(0);
+  await login(false);
+  await dialog.getByText(/12 transactions/).click();
+  await expect(page.locator("tbody tr")).toHaveCount(12);
+  const category=page.getByLabel("Edit category for transaction 2",{exact:true});
+  await category.selectOption("rent");
+  await expect(category).toHaveValue("rent");
+  await expect(page.locator(".legend")).toContainText("rent");
+  await page.getByText("Privacy & deletion").click();
+  page.once("dialog",d=>d.accept());
+  await page.getByText("Delete now").click();
+  await expect(page.locator("tbody tr")).toHaveCount(0);
+  await history.click();
+  await expect(dialog).toContainText("No statements here yet.");
+});
+
 for (const width of [1280,390]) {
   test("upload, review, ask and switch at " + width, async ({page}) => {
     await page.setViewportSize({width,height:900});

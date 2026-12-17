@@ -1,4 +1,5 @@
 """Isolated API for the browser suite. Never call a provider here."""
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -7,9 +8,8 @@ import uvicorn
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import llm
-from app.db.storage import StatementStore
 from app.main import app
-from app.routes.dependencies import get_store
+from app.routes.dependencies import get_root
 
 
 def generate(prompt: str) -> str:
@@ -22,11 +22,11 @@ def generate(prompt: str) -> str:
 
 if __name__ == "__main__":
     with TemporaryDirectory() as directory, patch.object(llm, "generate_sql", generate):
-        app.dependency_overrides[get_store] = lambda: StatementStore(Path(directory))
+        app.dependency_overrides[get_root] = lambda: Path(directory)
         server = CORSMiddleware(
             app,
             allow_origins=["http://localhost:3100"],
             allow_methods=["GET", "POST"],
-            allow_headers=["Content-Type"],
+            allow_headers=["Content-Type", "Authorization"],
         )
         uvicorn.run(server, host="127.0.0.1", port=8100)

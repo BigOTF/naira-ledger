@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app.constants.limits import MAX_FILE_BYTES
 from app.db.storage import StatementStore
 from app.main import app
-from app.routes.dependencies import get_store
+from app.routes.dependencies import get_root, get_store
 
 
 @pytest.fixture
@@ -108,7 +108,7 @@ def test_invalid_uploads(client, tmp_path):
 
 
 def test_default_storage_location():
-    assert get_store().root == Path(__file__).resolve().parents[2] / "statements"
+    assert get_root() == Path(__file__).resolve().parents[2] / "statements"
 
 
 def test_api_contract():

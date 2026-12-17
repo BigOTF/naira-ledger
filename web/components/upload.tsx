@@ -8,14 +8,14 @@ import Review from "./review";
 import Chat from "./chat";
 import { PdfPasswordError, privacy, uploadStatement, type Receipt } from "../lib/statements";
 
-export default function Upload() {
+export default function Upload({initial}:{initial?:Receipt & {first:string;last:string}}={}) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [locked, setLocked] = useState(false);
   const password = useRef<HTMLInputElement>(null);
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(initial??null);
 
   const [notice,setNotice]=useState("");
   async function retain(days:number){
@@ -72,7 +72,7 @@ export default function Upload() {
     return <section className="workspace">
       <div className="workspace-title">
         <div>
-          <h1>{file?.name}</h1>
+          <h1>{file?.name??(initial?.first+" – "+initial?.last)}</h1>
           <p>{receipt.transaction_count} {receipt.transaction_count === 1 ? "transaction" : "transactions"} processed.</p>
         </div>
         <button className="secondary" onClick={() => { setReceipt(null); setFile(null); }}>
