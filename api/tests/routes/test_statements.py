@@ -20,6 +20,18 @@ def client(tmp_path):
         del app.dependency_overrides[get_store]
 
 
+def test_delete_and_expire(client, tmp_path):
+    first, second = _upload(client, "signed"), _upload(client, "signed")
+    change = dict(first, action="delete")
+    assert client.post("/privacy", json=change).status_code == 200
+    assert client.post("/privacy", json=change).status_code == 404
+    assert client.get("/transactions", params=first).status_code == 404
+    assert client.post("/privacy", json=dict(second, action="schedule", days=1)).is_success
+    assert client.get("/transactions", params=second).is_success
+    next(tmp_path.glob("*.expires")).write_text("0")
+    assert client.get("/transactions", params=second).status_code == 404
+
+
 def test_correct_category(client):
     from app.services.categorise import categorise
 

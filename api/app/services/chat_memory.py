@@ -1,8 +1,7 @@
 """Process-local question history and conservative free-tier reservations."""
 
-from collections import Counter
+from collections import Counter, OrderedDict
 from datetime import UTC, datetime
-from functools import lru_cache
 from threading import Lock
 from time import monotonic
 from uuid import UUID
@@ -33,9 +32,26 @@ class Session:
         self.updated = monotonic()
 
 
-@lru_cache(maxsize=128)
+_sessions: OrderedDict[tuple[str, UUID], Session] = OrderedDict()
+_lock = Lock()
+
+
 def session_for(client: str, statement: UUID) -> Session:
-    return Session(statement)
+    key = (client, statement)
+    with _lock:
+        if key not in _sessions:
+            _sessions[key] = Session(statement)
+        _sessions.move_to_end(key)
+        if len(_sessions) > 128:
+            _sessions.popitem(last=False)
+        return _sessions[key]
+
+
+def forget(statement: UUID) -> None:
+    with _lock:
+        for key in list(_sessions):
+            if key[1] == statement:
+                del _sessions[key]
 
 
 class BudgetExceeded(Exception):

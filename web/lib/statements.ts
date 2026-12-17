@@ -30,6 +30,12 @@ export async function correctCategory(statement_id:string,transaction_id:number,
   if(!result.ok) throw new Error("Category update failed");
 }
 
+export async function privacy(statement_id:string,action:"delete"|"schedule",days=0){
+  const response=await fetch(api+"/privacy",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({statement_id,action,days})});
+  if(!response.ok) throw new Error("Privacy update failed");
+}
+
 export class PdfPasswordError extends Error {}
 
 export async function uploadStatement(file: File, password?: string): Promise<Receipt> {

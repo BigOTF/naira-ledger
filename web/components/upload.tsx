@@ -6,7 +6,7 @@ import Folder from "./folder";
 import {sampleStatement} from "../lib/demo";
 import Review from "./review";
 import Chat from "./chat";
-import { PdfPasswordError, uploadStatement, type Receipt } from "../lib/statements";
+import { PdfPasswordError, privacy, uploadStatement, type Receipt } from "../lib/statements";
 
 export default function Upload() {
   const [file, setFile] = useState<File | null>(null);
@@ -16,6 +16,19 @@ export default function Upload() {
   const [locked, setLocked] = useState(false);
   const password = useRef<HTMLInputElement>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+
+  const [notice,setNotice]=useState("");
+  async function retain(days:number){
+    if(!receipt || busy) return;
+    if(days<0 && !window.confirm("Permanently delete this statement and its chat from this server?")) return;
+    setBusy(true);
+    try{
+      await privacy(receipt.statement_id,days<0?"delete":"schedule",Math.max(0,days));
+      if(days<0){setReceipt(null);setFile(null);}
+      else setNotice(days?"Deletion scheduled in "+days+" day(s) on next access.":"Automatic deletion cancelled.");
+    }catch{setNotice("Could not update privacy settings. Please retry.");}
+    finally{setBusy(false);}
+  }
 
   function choose(files: FileList | null) {
     if (busy || !files?.length) return;
@@ -44,6 +57,7 @@ export default function Upload() {
       const result = await request;
       setLocked(false);
       setReceipt(result);
+      setNotice("");
     } catch (problem) {
       if (problem instanceof PdfPasswordError) setLocked(true);
       setError(problem instanceof Error && !(problem instanceof TypeError)
@@ -65,6 +79,16 @@ export default function Upload() {
           <ArrowUpFromLine/>Upload another statement
         </button>
       </div>
+      <details className="surface">
+        <summary>Privacy &amp; deletion</summary>
+        <p>Statements stay on this server until deleted. Expired statements are removed on the next statement request.</p>
+        <div className="toolbar" style={{flexWrap:"wrap"}}>
+          {[1,7,30,0,-1].map(d=><button key={d} disabled={busy} onClick={()=>retain(d)}>
+            {d<0?"Delete now":d===0?"Cancel expiry":"Delete in "+d+(d===1?" day":" days")}
+          </button>)}
+        </div>
+        {notice && <p role="status">{notice}</p>}
+      </details>
       <Review key={receipt.statement_id} id={receipt.statement_id} />
       <Chat id={receipt.statement_id} />
     </section>;

@@ -257,9 +257,12 @@ fee narrations. Preserve original narrations for review.
 - [x] 23. **Interactive chat charts.** Update api/app/services/questions.py and schemas/questions.py with chart points [label, kobo string] for grouped results. Render Bars in web/components/chat.tsx via lib/statements.ts. Test exact values, repeated labels and interactive selection in api/tests/routes/test_questions.py and chat.test.tsx.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 24. **Statement privacy controls.** Add delete(UUID), schedule(UUID, days) and purge() in api/app/db/storage.py with POST routes in routes/statements.py and chat eviction in services/chat_memory.py. Add confirmation and optional expiry in web/components/upload.tsx and lib/statements.ts. Test isolation, expiry and repeated deletion in api/tests/routes/test_statements.py.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–23. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–24. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -268,6 +271,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 24 completed statement privacy controls. Both suites and linters passed.
 
 - 2026-12-17 — Step 23 completed interactive chat charts. Both suites and linters passed.
 
@@ -312,6 +317,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep expiry opt-in and remove expired statement files and cached chat on the next statement request.
 
 - Send grouped chart amounts as decimal strings and calculate Monday weeks locally.
 

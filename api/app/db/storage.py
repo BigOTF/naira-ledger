@@ -1,4 +1,5 @@
 import sqlite3
+import time
 from contextlib import closing
 from dataclasses import asdict
 from datetime import datetime
@@ -25,6 +26,38 @@ CREATE TABLE transactions (
 class StatementStore:
     def __init__(self, root: Path):
         self.root = root.resolve()
+
+    def delete(self, key: UUID) -> bool:
+        path = self.root / f"{key}.db"
+        if not path.is_file() or path.is_symlink():
+            return False
+        path.unlink()
+        path.with_suffix(".expires").unlink(missing_ok=True)
+        return True
+
+    def schedule(self, key: UUID, days: int) -> bool:
+        path = self.root / f"{key}.db"
+        marker = path.with_suffix(".expires")
+        if not path.is_file() or path.is_symlink() or marker.is_symlink():
+            return False
+        if days:
+            marker.write_text(str(int(time.time()) + days * 86400))
+        else:
+            marker.unlink(missing_ok=True)
+        return True
+
+    def purge(self) -> list[UUID]:
+        removed = []
+        for marker in self.root.glob("*.expires"):
+            if marker.is_symlink():
+                continue
+            try:
+                key = UUID(marker.stem)
+                if int(marker.read_text()) <= time.time() and self.delete(key):
+                    removed.append(key)
+            except (ValueError, OSError):
+                continue
+        return removed
 
     def save(self, rows: list[Transaction]) -> UUID:
         if not rows:

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Form, HTTPException, Query, UploadFile
@@ -9,11 +9,30 @@ from app.models.transactions import Flag
 from app.routes.dependencies import Rows, Store
 from app.schemas.statements import Page, Receipt
 from app.services.categorise import CATEGORIES
+from app.services.chat_memory import forget
 from app.services.flags import find_flags
 from app.services.ingest import parse_csv
 from app.services.pdf import PasswordRequired, parse_pdf
 
 router = APIRouter()
+
+
+class Retention(BaseModel):
+    statement_id: UUID
+    action: Literal["delete", "schedule"]
+    days: Literal[0, 1, 7, 30] = 0
+
+
+@router.post("/privacy")
+def privacy(change: Retention, store: Store):
+    key = change.statement_id
+    if change.action == "delete":
+        if store.delete(key):
+            forget(key)
+            return {"deleted": True}
+    elif store.schedule(key, change.days):
+        return {"days": change.days}
+    raise HTTPException(404, "Statement not found")
 
 
 class Correction(BaseModel):
