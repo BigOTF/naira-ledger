@@ -17,10 +17,11 @@ for (const width of [1280,390]) {
     await page.getByRole("button",{name:"Try a sample statement"}).click();
     await expect(page.locator("tbody tr")).toHaveCount(12);
     await page.screenshot({path:`test-results/ledger-${width}.png`,fullPage:true});
-    if (width === 390) {
-      await page.getByRole("link",{name:"Ask a question"}).click();
-      await expect(page.getByLabel("Statement question")).toBeFocused();
-    }
+    const launch = page.getByRole("button",{name:"Ask your statement"});
+    await launch.click();
+    await expect(page.getByLabel("Statement question")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(launch).toBeFocused();
     await page.locator(".legend button").filter({hasText:"transport"}).click();
     await expect(page.locator("tbody tr")).toHaveCount(3);
     await page.getByRole("button",{name:"Upload another statement"}).click();
@@ -33,17 +34,20 @@ for (const width of [1280,390]) {
       if (width === 390) {
         expect(await page.locator(".scroll").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       }
-      await expect(page.getByRole("log")).toBeEmpty();
+
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       if (name === "signed") {
         await page.getByRole("button",{name:"Flagged only"}).click();
         await expect(page.locator("tbody tr")).toHaveCount(1);
         await expect(page.getByText(/possible duplicate/)).toBeVisible();
       }
+      await launch.click();
+      await expect(page.getByRole("log")).toBeEmpty();
       await page.getByLabel("Statement question").fill(question);
       await page.getByRole("button",{name:"Ask",exact:true}).click();
-      await expect(page.getByRole("log")).toContainText("transport: " + amount);
-      await expect(page.getByText("Query retries · 1")).toBeVisible();
+      await expect(page.getByRole("log")).toContainText("Transport: " + amount);
+      await page.screenshot({path:`test-results/chat-${width}.png`});
+      await page.getByLabel("Close chat").click();
       await page.getByRole("button",{name:"Upload another statement"}).click();
     }
     await page.getByLabel("Choose CSV or PDF file").setInputFiles(

@@ -40,7 +40,7 @@ Keep credentials out of frontend variables and Git.
    Six transactions total ₦52,000.00 in and ₦11,010.75 out.
 2. Select **Flagged only**. The second ₦1,500 ride has the same time, direction,
    description and amount as the first. Both remain in the totals.
-3. With a model key configured, ask “How much did I spend on transport in October 2025?”
+3. With a model key configured, open **Ask your statement** and ask “How much did I spend on transport in October 2025?”
    The expected total is ₦3,000.00. Table filters affect only the displayed rows.
 4. Select **Upload another statement** and choose `split.csv`. Chat history resets.
    The same question now has an expected total of ₦2,500.00.
@@ -94,7 +94,7 @@ flowchart LR
 - Ordered narration rules assign categories. Flags identify possible duplicates,
   fees over ₦500 and non-fee debits over three times the category median when
   there are at least five debits. These heuristics can miss issues or flag valid payments.
-- Each question stands alone. LangGraph sends SQL through sqlglot and SQLite
+- Chat shows the last two exchanges. LangGraph sends SQL through sqlglot and SQLite
   restrictions on every attempt. Queries use a single transactions table with
   restricted functions, a work budget and a 1,000-row limit. The chat displays up
   to ten rows. A valid query can still answer the wrong question.
@@ -108,10 +108,20 @@ unencrypted `api/statements/*.db` files until removed. Changing statements clear
 the displayed session and leaves those files on disk. Review loads all transaction
 pages into browser memory. There is no saved statement picker.
 
-Questions send the text you enter, schema, category names and date bounds to the
+LangGraph keeps up to three questions per client IP and statement in memory.
+The API caches up to 128 sessions and ignores history after 30 minutes of inactivity.
+Requests send the current question and up to two previous questions, schema,
+category names and date bounds to the
 selected provider. Repairs also send generated SQL and error feedback. Raw CSV
 rows and query results are not sent as model context. Avoid sensitive details in
 questions and check the provider's data policy.
+
+Questions are limited to 320 characters and each SQL generation to 256 output
+tokens. The API reserves one unit per UTF-8 prompt byte plus 64 for framing and
+256 for output on every attempt, including up to three repairs. The daily limit
+is 24,000 units per IP across statements. This conservative estimate differs from
+provider token counts. People sharing an IP share the limit. Each API process
+tracks usage separately and resets it at midnight UTC or on restart.
 
 ## Accuracy evaluation
 

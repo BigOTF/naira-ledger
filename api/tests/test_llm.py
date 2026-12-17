@@ -19,6 +19,7 @@ def test_provider(monkeypatch, provider, client):
         llm.generate_sql("question", provider=provider) == "SELECT * FROM transactions"
     )
     assert stub.call_args.kwargs["model"] == llm.model_name(provider)
+    assert stub.call_args.kwargs["max_tokens"] == 256
     stub.return_value.invoke.side_effect = RuntimeError("secret")
     with pytest.raises(llm.ModelUnavailable) as error:
         llm.generate_sql("question", provider=provider)

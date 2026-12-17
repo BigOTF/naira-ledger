@@ -6,11 +6,14 @@ from fastapi.testclient import TestClient
 from app import llm
 from app.db.storage import StatementStore
 from app.main import app
+from app.routes import questions
 from app.routes.dependencies import get_store
+from app.services.chat_memory import DailyBudget, session_for
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(questions, "budget", DailyBudget())
     monkeypatch.setitem(
         app.dependency_overrides, get_store, lambda: StatementStore(tmp_path)
     )
@@ -78,3 +81,55 @@ def test_clarify_and_unavailable(client):
     assert client.post("/ask", json=payload).status_code == 404
     payload["question"] = " "
     assert client.post("/ask", json=payload).status_code == 422
+
+
+def test_history_window_and_isolation(client, monkeypatch):
+    prompts = []
+
+    def generate(prompt):
+        prompts.append(prompt)
+        return "SELECT * FROM transactions LIMIT 1"
+
+    monkeypatch.setattr(llm, "generate_sql", generate)
+    payload = _request(client)
+    for question in ["first-demo", "second-demo", "third-demo", "fourth-demo"]:
+        payload["question"] = question
+        assert client.post("/ask", json=payload).status_code == 200
+    assert "first-demo" not in prompts[-1]
+    assert all(q in prompts[-1] for q in ("second-demo", "third-demo", "fourth-demo"))
+    assert "PRIVATE" not in prompts[-1]
+    from uuid import UUID
+
+    session = session_for("testclient", UUID(payload["statement_id"]))
+    state = session.saver.get(session.config)["channel_values"]
+    assert state["questions"] == ["second-demo", "third-demo", "fourth-demo"]
+    assert "rows" not in state and "sql" not in state
+    assert len(list(session.saver.list(session.config))) == 1
+    client.post("/ask", json=_request(client))
+    assert "fourth-demo" not in prompts[-1]
+
+
+def test_budget_counts_repairs_and_new_statements(client, monkeypatch):
+    monkeypatch.setattr(questions, "budget", DailyBudget(1700))
+    calls = []
+    monkeypatch.setattr(
+        llm, "generate_sql", lambda prompt: calls.append(prompt) or "bad"
+    )
+    for _ in range(2):
+        assert client.post("/ask", json=_request(client)).status_code == 429
+    assert len(calls) == 1
+    questions.budget.reserve("other", "hello")
+
+
+def test_readable_transfer(client, monkeypatch):
+    data = "Date,Description,Amount,Balance\n27-Nov-2026,TRF 123456789123 OUTWARD TO OPAY - DEMO NAME,-30000,11499.83"
+    receipt = client.post("/upload", files={"file": ("test.csv", data)}).json()
+    monkeypatch.setattr(llm, "generate_sql", lambda _: "SELECT * FROM transactions")
+    result = client.post(
+        "/ask",
+        json={"statement_id": receipt["statement_id"], "question": "Payments to Demo?"},
+    ).json()["answer"]
+    assert "You sent ₦30,000.00" in result
+    assert "Recipient: Demo Name" in result and "Bank: OPAY" in result
+    assert "Date: 27 Nov 2026" in result and "Balance after: ₦11,499.83" in result
+    assert all(x not in result for x in ("123456789123", "source", "id:", "00:00"))

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, ArrowUpRight } from "lucide-react";
+import { Sparkles, ArrowUpRight, X } from "lucide-react";
 import { askStatement, type Answer } from "../lib/statements";
 
 type Turn = Answer & { question: string };
@@ -10,14 +10,43 @@ export default function Chat({id}: {id: string}) {
   return <Conversation key={id} id={id} />;
 }
 
+function Reply({text}: {text: string}) {
+  return text.split("\n\n").map((block, i) => {
+    const [headline, ...fields] = block.split("\n");
+    return <div className="reply" key={i}>
+      <p>{headline}</p>
+      {fields.length > 0 && <dl>{fields.map((field,j) => {
+        const separator = field.indexOf(": ");
+        return <div key={j}>
+          <dt>{separator < 0 ? "" : field.slice(0,separator)}</dt>
+          <dd>{separator < 0 ? field : field.slice(separator+2)}</dd>
+        </div>;
+      })}</dl>}
+    </div>;
+  });
+}
+
 function Conversation({id}: {id: string}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const current = useRef<AbortController | null>(null);
 
   useEffect(() => () => current.current?.abort(), []);
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns, pending]);
+
+  function openChat() {
+    dialog.current?.showModal();
+    input.current?.focus();
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -30,7 +59,7 @@ function Conversation({id}: {id: string}) {
     try {
       const {answer, status, retries} = await askStatement(id, question, controller.signal);
       if (controller.signal.aborted) return;
-      setTurns(previous => [...previous, {question, answer, status, retries}]);
+      setTurns(previous => [...previous.slice(-1), {question, answer, status, retries}]);
       if (status === "answered") setDraft("");
     } catch (problem) {
       if (!controller.signal.aborted) {
@@ -43,28 +72,37 @@ function Conversation({id}: {id: string}) {
     }
   }
 
-  return <section className="chat surface">
-    <h2><Sparkles/>Ask your statement</h2>
+  return <>
+    <button className="chat-launch primary" aria-haspopup="dialog" onClick={openChat}><Sparkles/>Ask your statement</button>
+    <dialog ref={dialog} className="chat" aria-labelledby="chat-title"
+      onClick={e => { if (e.target === dialog.current) dialog.current?.close(); }}>
+      <section>
+      <div className="chat-heading">
+        <h2 id="chat-title"><Sparkles/>Ask your statement</h2>
+        <button aria-label="Close chat" onClick={() => dialog.current?.close()}><X/></button>
+      </div>
     {!turns.length && !pending && <div className="suggestions">
       {["How much did I spend on transport?", "What was my largest debit?", "How much did I pay in fees?"].map(q =>
-        <button type="button" key={q} onClick={() => {setDraft(q); setError("");}}>{q}<ArrowUpRight/></button>)}
+        <button type="button" key={q} onClick={() => {setDraft(q); setError(""); input.current?.focus();}}>{q}<ArrowUpRight/></button>)}
     </div>}
-    <div role="log" aria-label="Statement answers">
+    <div ref={log} role="log" aria-label="Statement answers">
       {turns.map((turn, i) => <article key={i}>
         <strong>{turn.question}</strong>
-        <p>{turn.answer}</p>
+        <Reply text={turn.answer}/>
         {turn.status === "clarify" && <small>Edit your question below to include the missing detail.</small>}
-        {turn.retries > 0 && <small>Query retries · {turn.retries}</small>}
+
       </article>)}
     </div>
     {error && <p role="alert">{error}</p>}
     {pending && <p role="status">Checking your statement…</p>}
     <form onSubmit={submit} className="toolbar">
-      <input id="question" aria-label="Statement question" maxLength={1000} value={draft}
+      <input ref={input} aria-label="Statement question" maxLength={320} value={draft}
         placeholder="Ask a question…"
         onChange={event => setDraft(event.target.value)} disabled={pending} />
       <button disabled={!draft.trim() || pending}>{error ? "Retry question" : "Ask"}</button>
     </form>
-    <small>Ask one question at a time. Questions go to your AI provider. Leave out sensitive details.</small>
-  </section>;
+    <small>Only the last two exchanges are shown. Up to three questions go to your AI provider. Leave out sensitive details.</small>
+    </section>
+    </dialog>
+  </>;
 }

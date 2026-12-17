@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ArrowRight, Sparkles, ArrowUpFromLine, FileCheck2, FileText, LockKeyhole, ShieldCheck, LoaderCircle, Play } from "lucide-react";
+import { ArrowRight, ArrowUpFromLine, FileCheck2, FileText, LockKeyhole, ShieldCheck, LoaderCircle, Play } from "lucide-react";
 import Folder from "./folder";
 import {sampleStatement} from "../lib/demo";
 import Review from "./review";
@@ -61,7 +61,6 @@ export default function Upload() {
           <h1>{file?.name}</h1>
           <p>{receipt.transaction_count} {receipt.transaction_count === 1 ? "transaction" : "transactions"} processed.</p>
         </div>
-        <a className="jump" href="#question"><Sparkles/>Ask a question</a>
         <button className="secondary" onClick={() => { setReceipt(null); setFile(null); }}>
           <ArrowUpFromLine/>Upload another statement
         </button>

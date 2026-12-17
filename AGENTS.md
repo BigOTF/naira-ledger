@@ -230,9 +230,21 @@ fee narrations. Preserve original narrations for review.
   imports in api/tests/services/test_pdf.py. From api/ run uv run pytest and
   uv run ruff check . From web/ run npm test and npm run lint.
 
+- [x] 18. **Bounded statement chat.** Update api/app/{llm.py,constants/limits.py,
+  routes/questions.py,schemas/questions.py,services/questions.py}. Add services
+  for chat memory, budget and local answer formatting. Keep ask(store, request,
+  generate) stateless for evaluations. Add optional session context for POST /ask.
+  Limit to three questions, cap each generation and charge retries per client.
+  Format integer kobo, local dates and masked transaction details without another call.
+  Replace the sidebar with a floating dialog in web/components/chat.tsx, upload.tsx
+  and app/globals.css. Keep four visible messages and isolate statement changes.
+  Test limits, memory, formatting, dialog focus and retries in API, component and
+  Edge tests. Run uv run pytest and uv run ruff check . from api/ and npm test,
+  npm run lint, npm run build and npm run test:e2e from web/. Update README.md.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–17. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–18. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -241,6 +253,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 18 added modal chat, transaction cards, bounded memory and quotas. All 156 API, 13 component and two browser tests passed along with lint and build.
 
 - 2026-12-17 — Step 17 broadened statement headers and fractional amounts. Synthetic grid and aligned layouts passed with 153 API tests, 12 frontend tests and both linters.
 
@@ -282,7 +296,8 @@ fee narrations. Preserve original narrations for review.
 
 - Use isolated browser test ports 3100 and 8100, a temporary database and a scripted SQL repair. Report live accuracy separately.
 
-- Keep chat history in memory per statement and send one standalone question per request.
+- Show two exchanges and use InMemorySaver for three questions per IP and statement. Keep query results out of prompts.
+- Reserve prompt bytes, framing and 256 output tokens per attempt against a daily 24,000-unit budget per IP per process.
 
 - Load all pages before filtering. Preserve integer kobo with lossless JSON parsing and BigInt.
 

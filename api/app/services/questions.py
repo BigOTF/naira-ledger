@@ -1,19 +1,24 @@
 import re
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
+from langgraph.channels import UntrackedValue
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from app.db.storage import StatementStore
 from app.llm import Generator
 from app.schemas.questions import Answer, Question
 from app.security.sql_guard import run_query
+from app.services.answers import format_answer
+from app.services.chat_memory import Session
 
 
 class _State(TypedDict):
-    sql: str
-    error: str
-    attempts: int
-    rows: list[dict]
+    questions: list[str]
+    sql: Annotated[str, UntrackedValue]
+    error: Annotated[str, UntrackedValue]
+    attempts: Annotated[int, UntrackedValue]
+    rows: Annotated[list[dict], UntrackedValue]
 
 
 _MONTH = re.compile(
@@ -22,26 +27,12 @@ _MONTH = re.compile(
 )
 
 
-def _format(key: str, value: object) -> str:
-    if isinstance(value, int) and "kobo" in key.lower():
-        naira, kobo = divmod(abs(value), 100)
-        return f"{'-' if value < 0 else ''}₦{naira:,}.{kobo:02}"
-    return str(value)
-
-
-def _answer(rows: list[dict]) -> str:
-    if not rows or all(v is None for row in rows for v in row.values()):
-        return "No matching transactions."
-    return "\n".join(
-        ", ".join(
-            f"{k.replace('_kobo', '').replace('_', ' ')}: {_format(k, v)}"
-            for k, v in row.items()
-        )
-        for row in rows[:10]
-    )
-
-
-def ask(store: StatementStore, request: Question, generate: Generator) -> Answer:
+def ask(
+    store: StatementStore,
+    request: Question,
+    generate: Generator,
+    session: Session | None = None,
+) -> Answer:
     key = request.statement_id
     bounds = run_query(
         store, key, "SELECT MIN(date) AS first, MAX(date) AS last FROM transactions"
@@ -60,13 +51,18 @@ Amounts are positive integer kobo. Spending means direction='debit', income mean
 Categories: transport, food, fees, salary, airtime_data, transfer, refund, health, unknown.
 Use one SELECT directly from transactions. No joins, CTEs, subqueries or date functions.
 Use SUM, COUNT, MIN, MAX or simple columns. Alias monetary results with suffix _kobo.
-Return only requested columns. Question: {question}"""
+For a person's name match description LIKE '%name%'. For payment details select date, description, direction, amount_kobo, balance_kobo and category.
+Return only requested columns. Earlier questions are context for follow-ups only."""
 
     def propose(state: _State) -> dict:
         feedback = ""
         if state["error"]:
-            feedback = f"\nPrevious SQL: {state['sql'][:8192]}\nError: {state['error'][:500]}\nCorrect the query."
-        return {"sql": generate(prompt + feedback), "attempts": state["attempts"] + 1}
+            feedback = f"\nPrevious SQL: {state['sql'][:600]}\nError: {state['error'][:180]}\nCorrect the query."
+        history = "".join(f"\nEarlier question: {q}" for q in state["questions"][:-1])
+        return {
+            "sql": generate(f"{prompt}{history}\nQuestion: {question}{feedback}"),
+            "attempts": state["attempts"] + 1,
+        }
 
     def execute(state: _State) -> dict:
         try:
@@ -83,7 +79,19 @@ Return only requested columns. Question: {question}"""
     graph.add_conditional_edges(
         "execute", lambda s: "propose" if s["error"] and s["attempts"] < 4 else END
     )
-    result = graph.compile().invoke({"sql": "", "error": "", "rows": [], "attempts": 0})
+    saver = InMemorySaver() if session else None
+    initial: _State = {
+        "questions": session.context(question) if session else [question],
+        "sql": "",
+        "error": "",
+        "rows": [],
+        "attempts": 0,
+    }
+    result = graph.compile(checkpointer=saver).invoke(
+        initial,
+        config=session.config if session else None,
+        durability="exit" if session else None,
+    )
     retries = result["attempts"] - 1
     if result["error"]:
         return Answer(
@@ -91,5 +99,9 @@ Return only requested columns. Question: {question}"""
             answer="I couldn't run a valid query. Try rephrasing.",
             retries=retries,
         )
+    if session and saver is not None:
+        session.replace(saver)
     rows = result["rows"]
-    return Answer(status="answered", answer=_answer(rows), rows=rows, retries=retries)
+    return Answer(
+        status="answered", answer=format_answer(rows), rows=rows, retries=retries
+    )

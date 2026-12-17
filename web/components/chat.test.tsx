@@ -5,13 +5,19 @@ import {afterEach, expect, it, vi} from "vitest";
 import Chat from "./chat";
 
 afterEach(() => {cleanup(); vi.unstubAllGlobals();});
+function openChat() {
+  const modal = document.querySelector("dialog")!;
+  modal.showModal = () => modal.setAttribute("open","");
+  modal.close = () => modal.removeAttribute("open");
+  fireEvent.click(screen.getByText("Ask your statement", {selector:"button"}));
+}
 const ask = () => fireEvent.click(screen.getByRole("button", {name:/^(Ask|Retry question)$/}));
 const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), {target:{value}});
 
 it("submits the selected ID and trimmed question and shows the answer", async () => {
   const post = vi.fn().mockResolvedValue(Response.json({answer:"₦3,000.00",status:"answered",retries:1}));
   vi.stubGlobal("fetch",post);
-  render(<Chat id="one"/>);
+  render(<Chat id="one"/>); openChat();
   type("  "); ask();
   expect(post).not.toHaveBeenCalled();
   type(" Transport? "); ask();
@@ -23,7 +29,7 @@ it("submits the selected ID and trimmed question and shows the answer", async ()
 it("preserves a question for retry and clarification", async () => {
   vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(Response.json({detail:"Offline"},{status:503}))
     .mockResolvedValueOnce(Response.json({answer:"Which year?",status:"clarify",retries:0})));
-  render(<Chat id="one"/>);
+  render(<Chat id="one"/>); openChat();
   type("October?"); ask();
   expect(await screen.findByText("Offline")).toBeTruthy();
   ask();
@@ -36,18 +42,35 @@ it("aborts stale requests and clears history when switching", async () => {
   const post = vi.fn().mockResolvedValueOnce(Response.json({answer:"First",status:"answered",retries:0}))
     .mockReturnValueOnce(new Promise<Response>(resolve => {finish = resolve;}));
   vi.stubGlobal("fetch",post);
-  const view = render(<Chat id="one"/>);
+  const view = render(<Chat id="one"/>); openChat();
   type("A"); ask();
   await screen.findByText("First");
   type("B"); ask();
-  view.rerender(<Chat id="two"/>);
+  view.rerender(<Chat id="two"/>); openChat();
   expect(post.mock.calls[1][1].signal.aborted).toBe(true);
   await act(async () => finish(Response.json({answer:"Late",status:"answered",retries:0})));
   expect(screen.queryByText(/First|Late/)).toBeNull();
 });
 
 it("prepares a suggested question without sending it", () => {
-  render(<Chat id="one"/>);
+  render(<Chat id="one"/>); openChat();
   fireEvent.click(screen.getByText("What was my largest debit?"));
   expect(screen.getByDisplayValue("What was my largest debit?")).toBeTruthy();
+});
+
+it("keeps only two exchanges and shows formatted details after reopening", async () => {
+  const post = vi.fn().mockImplementation(() => Promise.resolve(Response.json({
+    answer:"You sent ₦30,000.00\nRecipient: Test Person\nBank: Example",status:"answered",retries:0
+  })));
+  vi.stubGlobal("fetch",post);
+  render(<Chat id="one"/>);
+  openChat();
+  for (const q of ["First question","Second question","Last question"]) {
+    type(q); ask(); await screen.findByText(q);
+  }
+  fireEvent.click(screen.getByLabelText("Close chat"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  openChat();
+  expect(screen.queryByText("First question")).toBeNull();
+  expect(screen.getAllByText("Test Person")).toHaveLength(2);
 });
