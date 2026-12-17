@@ -163,6 +163,13 @@ fee narrations. Preserve original narrations for review.
   - Test retry feedback, isolation, provider failure, ambiguous dates, empty and exact
     results in api/tests/routes/test_questions.py. From api/ run uv run pytest and uv run ruff check .
 - [ ] 10. **Accuracy evaluation.** Create at least 20 questions with independently verified answers. Test scoring and report real first-attempt and final answer accuracy, retries and failures by model and dataset. Keep live runs separate from offline tests.
+  - Add api/evaluation/{cases.py,run.py} and api/tests/test_evaluation.py.
+    Cases contain a fixture, question and hand-calculated scalar in kobo or units.
+  - evaluate(store, provider) runs guarded questions and reports first and final accuracy,
+    average retries and failures per model and fixture. Keep provider errors distinct.
+  - Check expected values with independent SQL, retries, wrong shapes and errors.
+    From api/ run uv run pytest and uv run ruff check . After keys are added run
+    uv run python -m evaluation.run groq and uv run python -m evaluation.run google.
 - [ ] 11. **Web foundation and upload.** Generate Next.js, configure test and lint scripts, connect the API and scope CORS. Test file selection, upload success and errors, allowed origins and production build.
 - [ ] 12. **Statement review.** Display transactions, categories, NGN amounts and explained flags. Test formatting, filtering, empty states and switching statements.
 - [ ] 13. **Question UI.** Add statement-scoped chat with loading, answer and error states. Test submission, failure recovery and stale answers after changing statements.
@@ -170,14 +177,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–9 through question answering.
+- **Done** — Steps 0–9 and the offline evaluation harness.
 - **In progress** — None.
-- **Up next** — Step 10, accuracy evaluation.
+- **Up next** — Step 11, web foundation and upload. Live scores pending keys.
 - **Handoff notes** — The backend package refactor is complete. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
+
+- 2026-12-17 — Step 10 offline work verified 21 expected answers and scoring. 134 tests and Ruff passed. Live Groq and Gemini runs await keys.
 
 - 2026-12-17 — Step 9 added POST /ask, Groq and Gemini adapters and three guarded retries. 132 offline tests and Ruff passed.
 
@@ -194,6 +203,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Evaluate the same synthetic questions separately on each provider. A provider outage aborts the report instead of counting as incorrect SQL.
 
 - Choose groq or google via api/.env. Only the question, schema, date range and repair context go to the provider. Format results locally.
 
