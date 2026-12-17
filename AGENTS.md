@@ -108,7 +108,15 @@ fee narrations. Preserve original narrations for review.
   - Cover noisy punctuation, overlaps, fee and transfer labels, false substrings and
     category round trips in `api/tests/test_categorise.py` and the storage suite.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
-- [ ] 6. **Unusual activity.** Explain possible duplicates, spending outliers and unusual fees. Test known flags, normal transactions, small samples and boundary amounts.
+- [x] 6. **Unusual activity.** Explain possible duplicates, spending outliers and unusual fees. Test known flags, normal transactions, small samples and boundary amounts.
+  - Add `api/app/flags.py` with `find_flags(rows: list[StoredTransaction]) -> list[Flag]`.
+    Each Flag includes transaction_id, kind and reason. Keep input order.
+  - Flag later matches by timestamp, normalised narration, direction and amount.
+    Flag fees above ₦500 and other debits above three times their category median
+    with at least five observations. Use integer comparisons even for even samples.
+  - Test the repeated fixture ride, near matches, normal spending, credits, sample size,
+    fee and median boundaries in `api/tests/test_flags.py`.
+  - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [ ] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
 - [ ] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
 - [ ] 9. **Question answering.** Build the model gateway and LangGraph generation, validation, execution and answer loop. Test with a fake model for error feedback, retry limits, ambiguous dates, empty results and exact totals.
@@ -120,15 +128,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–5 through categorisation.
+- **Done** — Steps 0–6 through unusual activity.
 - **In progress** — None.
-- **Up next** — Step 6, unusual activity.
+- **Up next** — Step 7, statement API.
 - **Handoff notes** — The backend files were already staged when verified. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
 
+- 2026-12-17 — Step 6 completed unusual activity. Pytest and Ruff passed.
 - 2026-12-17 — Step 5 completed categorisation. Pytest and Ruff passed.
 - 2026-12-17 — Step 4 completed statement storage. Pytest and Ruff passed.
 - 2026-12-17 — Step 3 completed CSV ingestion. Pytest and Ruff passed.
@@ -138,6 +147,7 @@ fee narrations. Preserve original narrations for review.
 
 ## Decisions
 
+- Use review heuristics of fees above ₦500 and non-fee debits above 3× the category median for samples of five or more. Flags are not fraud findings.
 - Persist the first matching category at import. Refunds and fees take priority over payment channels.
 - Publish a UUID-named database only after commit. Open existing statements in SQLite read-only mode.
 - Reject invalid statements as a unit and report the starting physical line of a malformed record.
