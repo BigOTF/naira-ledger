@@ -74,6 +74,13 @@ body:has(.workspace) .banknote { display:none; }
 .workspace-title p { color:var(--soft); font-size:14px; }
 .secondary,.toolbar button,.suggestions button,[role=alert] button { border:1px solid #d8def0; background:white; padding:11px 15px; border-radius:11px; font-weight:600; font-size:14px; }
 .secondary:hover,.toolbar button:hover,.suggestions button:hover,.legend button:hover { background:#f1f5ff; color:var(--blue); }
+.finances {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px;font-size:14px;overflow-wrap:anywhere}
+.finances p,.trend {margin-top:10px}
+.finances button,.trend output {color:var(--blue);font-weight:600}
+.trend>div {display:flex;gap:4px;align-items:flex-end;overflow:auto;height:86px;margin:8px 0;background:linear-gradient(white,#f3f6ff)}
+.trend button {background:#adc1ff;min-height:4px;min-width:14px;flex:1;max-width:44px;border-radius:6px 6px 0 0}
+.trend button[aria-pressed=true] {background:var(--blue)}
+.trend small {color:var(--soft)}
 .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
 .summary div,.surface { border:1px solid var(--line); border-radius:20px; background:white; padding:24px; min-width:0; box-shadow:0 3px 8px #15285004; }
 .summary div { color:var(--soft); font-size:15px; font-weight:540; }

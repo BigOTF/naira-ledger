@@ -242,9 +242,12 @@ fee narrations. Preserve original narrations for review.
   Edge tests. Run uv run pytest and uv run ruff check . from api/ and npm test,
   npm run lint, npm run build and npm run test:e2e from web/. Update README.md.
 
+- [x] 19. **Financial dashboard.** Add web/components/dashboard.tsx and dashboard.test.tsx, integrate review.tsx and globals.css. Test summarize(rows: Transaction[]) for net kobo, savings proxy without income, fees, ranked payees, daily totals and monthly comparison.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–18. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–19. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -253,6 +256,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 19 completed financial dashboard. Both suites and linters passed.
 
 - 2026-12-17 — Step 18 added modal chat, transaction cards, bounded memory and quotas. All 156 API, 13 component and two browser tests passed along with lint and build.
 
@@ -287,6 +292,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Describe retained inflows as a cash flow proxy because credits include transfers.
 
 - Share column aliases across CSV and PDF, prefer transaction over value date and skip only clearly identified introductory summaries.
 

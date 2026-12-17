@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Flag, Search } from "lucide-react";
+import Dashboard from "./dashboard";
 import { loadReview, money } from "../lib/statements";
 
 type Data = Awaited<ReturnType<typeof loadReview>>;
@@ -57,6 +58,7 @@ function Ledger({rows, flags}:Data) {
       <div><ArrowUpRight/>Money out<strong>{total("debit")}</strong></div>
       <div><Flag/>Flagged transactions<strong>{reasons.size}</strong></div>
     </div>
+    <Dashboard rows={rows}/>
     {breakdown.length > 0 && <section className="breakdown surface">
       <h2>Spending by category</h2>
       <div className="segments" aria-hidden="true">{breakdown.map(([key,value],i) =>
