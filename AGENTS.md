@@ -92,7 +92,14 @@ fee narrations. Preserve original narrations for review.
   - In `api/tests/test_ingest.py` check all fixture movements, BOM, quoted lines,
     missing or ambiguous headers, bad encoding, malformed rows and invalid fields.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
-- [ ] 4. **Statement storage.** Persist each upload in isolated SQLite storage with stable transaction IDs. Test exact round trips, rollback and separation between uploads.
+- [x] 4. **Statement storage.** Persist each upload in isolated SQLite storage with stable transaction IDs. Test exact round trips, rollback and separation between uploads.
+  - Add `api/app/storage.py` with `StatementStore(root: Path)`, `save(rows: list[Transaction]) -> UUID`,
+    `read(statement_id: UUID) -> list[StoredTransaction]` and `connect(statement_id: UUID) -> Connection`.
+  - Preserve transaction fields and add a one-based id in input order. Write atomically,
+    read by UUID only and reject missing statements without creating databases.
+  - In `api/tests/test_storage.py` verify exact fields, stable IDs, isolation, empty input,
+    failed inserts, missing IDs and read-only connections.
+  - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [ ] 5. **Categorisation.** Apply ordered narration rules with an explicit unknown category. Test noisy labels, overlapping matches, transfers, fees and unknowns.
 - [ ] 6. **Unusual activity.** Explain possible duplicates, spending outliers and unusual fees. Test known flags, normal transactions, small samples and boundary amounts.
 - [ ] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
@@ -106,15 +113,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–3 through CSV ingestion.
+- **Done** — Steps 0–4 through statement storage.
 - **In progress** — None.
-- **Up next** — Step 4, statement storage.
+- **Up next** — Step 5, categorisation.
 - **Handoff notes** — The backend files were already staged when verified. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
 
+- 2026-12-17 — Step 4 completed statement storage. Pytest and Ruff passed.
 - 2026-12-17 — Step 3 completed CSV ingestion. Pytest and Ruff passed.
 - 2026-12-17 — Step 2 added date, kobo, balance and direction parsing. All 47 new tests, 51 total tests and Ruff passed.
 - 2026-12-17 — Step 1 added three CSV fixtures and verified 18 transactions, running balances and totals. All four tests and Ruff passed.
@@ -122,6 +130,7 @@ fee narrations. Preserve original narrations for review.
 
 ## Decisions
 
+- Publish a UUID-named database only after commit. Open existing statements in SQLite read-only mode.
 - Reject invalid statements as a unit and report the starting physical line of a malformed record.
 - Preserve local statement times without timezone conversion and use midnight when time is absent.
 - Store transaction magnitudes as positive kobo with separate direction. Keep balances signed and distinguish missing balances from zero.
