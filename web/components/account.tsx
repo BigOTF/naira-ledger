@@ -4,7 +4,8 @@ import React, {useRef,useState} from "react";
 import {accountRequest, type Saved} from "../lib/statements";
 import {UserRound} from "lucide-react";
 
-export default function Account({open}:{open:(receipt?:Saved)=>void}){
+export default function Account({open,compare}:{open:(receipt?:Saved)=>void;compare:(ids:string[])=>void}){
+  const [ids,setIds]=useState<string[]>([]);
   const dialog=useRef<HTMLDialogElement>(null);
   const [items,setItems]=useState<Saved[]>([]);
   const [name,setName]=useState("");
@@ -17,6 +18,7 @@ export default function Account({open}:{open:(receipt?:Saved)=>void}){
     setError("");
     setItems([]);
     setName(sessionStorage.getItem("ledger-name")||"");
+    setIds([]);
     try {setItems(await accountRequest("/history"));}
     catch {setError("History unavailable. If your session expired, sign out and sign in again.");}
     finally {setBusy(false);}
@@ -73,10 +75,14 @@ export default function Account({open}:{open:(receipt?:Saved)=>void}){
       {error && <p role="alert">{error}</p>}
       <h3>{name?"Saved statements":"Guest history"}</h3>
       {busy?"Please wait…":!items.length?"No statements here yet.":items.map(item=>
-        <button key={item.statement_id} className="secondary" onClick={()=>{open(item);dialog.current?.close();}}>
+        <section key={item.statement_id} style={{display:"flex",gap:12}}>
+        {items.length>1 && <input style={{width:18,flexShrink:0}} type="checkbox" aria-label={"Include "+item.statement_id.slice(0,6)}
+          checked={ids.includes(item.statement_id)} onChange={e=>setIds(e.target.checked?[...ids,item.statement_id]:ids.filter(id=>id!==item.statement_id))}/>}
+        <button className="secondary" onClick={()=>{open(item);dialog.current?.close();}}>
           {item.first} – {item.last} · {item.transaction_count} transactions · {item.statement_id.slice(0,6)}
           {item.expires && " · expires "+new Date(item.expires*1000).toLocaleDateString()}
-        </button>)}
+        </button></section>)}
+      {items.length>1 && <button className="primary" disabled={ids.length<2} onClick={()=>{compare(ids);dialog.current?.close();}}>Combine selected ({ids.length})</button>}
     </dialog>
   </>;
 }

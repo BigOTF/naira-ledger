@@ -39,7 +39,7 @@ export default function Review({id}: {id:string}) {
 }
 
 const choices="airtime_data education fees food health refund rent salary shopping subscription transfer transport unknown utilities withdrawal".split(" ");
-function Ledger({rows, flags,saving,change}:Data & {saving:boolean;change:(id:number,value:string)=>void}) {
+export function Ledger({rows, flags,saving,change,sources}:Data & {saving?:boolean;change?:(id:number,value:string)=>void;sources?:Map<number,string>}) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [flagged, setFlagged] = useState(false);
@@ -102,10 +102,10 @@ function Ledger({rows, flags,saving,change}:Data & {saving:boolean;change:(id:nu
           <tbody>{visible.slice(page*size,(page+1)*size).map(row =>
             <tr key={row.id}>
               <td>{row.date.slice(0,10).split("-").reverse().join("/")}</td>
-              <td>{row.description}{reasons.get(row.id)?.map(reason =>
+              <td>{sources && <small>{sources.get(row.id)}</small>}{row.description}{reasons.get(row.id)?.map(reason =>
                 <small key={reason}>{reason}</small>)}</td>
-              <td><Picker label={"Edit category for transaction "+row.id} options={choices}
-                disabled={saving} value={row.category} onChange={c=>{setPage(0);change(row.id,c);}}/></td>
+              <td>{change?<Picker label={"Edit category for transaction "+row.id} options={choices}
+                disabled={saving} value={row.category} onChange={c=>{setPage(0);change(row.id,c);}}/>:row.category}</td>
               <td className={row.direction}>{money(row.direction==="debit" ? -row.amount_kobo : row.amount_kobo)}</td>
               <td>{row.balance_kobo === null ? "—" : money(row.balance_kobo)}</td>
             </tr>)}</tbody>

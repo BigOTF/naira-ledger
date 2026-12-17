@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef,useState } from "react";
+import Combined from "../components/combined";
 import Account from "../components/account";
 import type {Saved} from "../lib/statements";
 import { CircleHelp, X, FileUp, ChartPie, MessagesSquare } from "lucide-react";
@@ -18,7 +19,7 @@ function Banknote() {
 }
 
 export default function Home() {
-  const [view,setView]=useState<{key:number;item?:Saved}>({key:0});
+  const [view,setView]=useState<{key:number;item?:Saved;ids?:string[]}>({key:0});
   const guide = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -32,12 +33,12 @@ export default function Home() {
         </div>
         <div className="nav">
           <button className="help" onClick={() => guide.current?.showModal()}><CircleHelp/>How it works</button>
-          <Account open={item=>setView(old=>({key:old.key+1,item}))}/>
+          <Account open={item=>setView(old=>({key:old.key+1,item}))} compare={ids=>setView(old=>({key:old.key+1,ids}))}/>
         </div>
       </header>
       <main>
         <Banknote/>
-        <Upload key={view.key} initial={view.item}/>
+        {view.ids ? <Combined key={view.key} ids={view.ids} close={()=>setView({key:view.key+1})}/> : <Upload key={view.key} initial={view.item}/>}
       </main>
       <dialog ref={guide} aria-labelledby="guide-title">
         <button className="close" aria-label="Close guide" onClick={() => guide.current?.close()}><X/></button>
