@@ -5,12 +5,14 @@ from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from app.categorise import categorise
 from app.ingest import Transaction
 
 
 @dataclass(frozen=True)
 class StoredTransaction(Transaction):
     id: int
+    category: str
 
 
 _SCHEMA = """
@@ -21,7 +23,8 @@ CREATE TABLE transactions (
     description TEXT NOT NULL,
     amount_kobo INTEGER NOT NULL CHECK(amount_kobo > 0),
     direction TEXT NOT NULL CHECK(direction IN ('debit','credit')),
-    balance_kobo INTEGER
+    balance_kobo INTEGER,
+    category TEXT NOT NULL
 ) STRICT
 """
 
@@ -43,9 +46,16 @@ class StatementStore:
                 db.execute(_SCHEMA)
                 db.executemany(
                     """INSERT INTO transactions
-                    (source_line,date,description,amount_kobo,direction,balance_kobo)
-                    VALUES (:source_line,:date,:description,:amount_kobo,:direction,:balance_kobo)""",
-                    (asdict(row) | {"date": row.date.isoformat()} for row in rows),
+                    (source_line,date,description,amount_kobo,direction,balance_kobo,category)
+                    VALUES (:source_line,:date,:description,:amount_kobo,:direction,:balance_kobo,:category)""",
+                    (
+                        asdict(row)
+                        | {
+                            "date": row.date.isoformat(),
+                            "category": categorise(row.description),
+                        }
+                        for row in rows
+                    ),
                 )
             pending.rename(target)
         finally:

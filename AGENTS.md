@@ -100,7 +100,14 @@ fee narrations. Preserve original narrations for review.
   - In `api/tests/test_storage.py` verify exact fields, stable IDs, isolation, empty input,
     failed inserts, missing IDs and read-only connections.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
-- [ ] 5. **Categorisation.** Apply ordered narration rules with an explicit unknown category. Test noisy labels, overlapping matches, transfers, fees and unknowns.
+- [x] 5. **Categorisation.** Apply ordered narration rules with an explicit unknown category. Test noisy labels, overlapping matches, transfers, fees and unknowns.
+  - Add `api/app/categorise.py` with `categorise(description: str) -> str`. Match
+    case-insensitive whole words, prioritising fees and refunds over merchant or channel.
+  - Update `api/app/storage.py` and `api/tests/test_storage.py` to persist category text
+    at import while preserving narration. Use unknown for unrecognised descriptions.
+  - Cover noisy punctuation, overlaps, fee and transfer labels, false substrings and
+    category round trips in `api/tests/test_categorise.py` and the storage suite.
+  - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [ ] 6. **Unusual activity.** Explain possible duplicates, spending outliers and unusual fees. Test known flags, normal transactions, small samples and boundary amounts.
 - [ ] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
 - [ ] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
@@ -113,15 +120,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–4 through statement storage.
+- **Done** — Steps 0–5 through categorisation.
 - **In progress** — None.
-- **Up next** — Step 5, categorisation.
+- **Up next** — Step 6, unusual activity.
 - **Handoff notes** — The backend files were already staged when verified. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
 
+- 2026-12-17 — Step 5 completed categorisation. Pytest and Ruff passed.
 - 2026-12-17 — Step 4 completed statement storage. Pytest and Ruff passed.
 - 2026-12-17 — Step 3 completed CSV ingestion. Pytest and Ruff passed.
 - 2026-12-17 — Step 2 added date, kobo, balance and direction parsing. All 47 new tests, 51 total tests and Ruff passed.
@@ -130,6 +138,7 @@ fee narrations. Preserve original narrations for review.
 
 ## Decisions
 
+- Persist the first matching category at import. Refunds and fees take priority over payment channels.
 - Publish a UUID-named database only after commit. Open existing statements in SQLite read-only mode.
 - Reject invalid statements as a unit and report the starting physical line of a malformed record.
 - Preserve local statement times without timezone conversion and use midnight when time is absent.

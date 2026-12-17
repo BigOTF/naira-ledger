@@ -16,10 +16,18 @@ def test_roundtrip(tmp_path):
     )
     first = store.save(rows)
     second = store.save(rows[1:])
-    expected = [StoredTransaction(**asdict(row), id=i) for i, row in enumerate(rows, 1)]
+    expected = [
+        StoredTransaction(**asdict(row), id=i, category="unknown")
+        for i, row in enumerate(rows, 1)
+    ]
     assert store.read(first) == expected
     assert StatementStore(tmp_path).read(first) == expected
-    assert store.read(second) == [StoredTransaction(**asdict(rows[1]), id=1)]
+    assert store.read(second) == [
+        StoredTransaction(**asdict(rows[1]), id=1, category="unknown")
+    ]
+
+    ride = store.save(parse_csv(b"Date,Details,Amount\n01/10/2025,TRF BUS FARE,-1"))
+    assert store.read(ride)[0].category == "transport"
     with (
         closing(store.connect(first)) as db,
         pytest.raises(sqlite3.OperationalError, match="readonly"),
