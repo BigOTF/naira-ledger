@@ -21,30 +21,36 @@ class InvalidStatement(ValueError):
     """A safe, user-facing extraction error."""
 
 
-_ALIASES = {
-    "txn date": "date",
-    "trans date": "date",
-    "transaction details": "description",
-    "particulars": "description",
-    "debit amount": "debit",
-    "credit amount": "credit",
-    "withdrawals": "debit",
-    "deposits": "credit",
-    "dr": "debit",
-    "cr": "credit",
-}
 _UNREADABLE = "Could not read the PDF. Use a text-based bank statement or export a CSV."
 
 
 def _header(row: list[str]) -> dict[str, int] | None:
-    names = []
-    for cell in row:
-        name = re.sub(r"[\s(]*(?:ngn|₦)\)?$", "", cell.lower()).strip()
-        names.append(_ALIASES.get(name, name))
     try:
-        return map_header(names)
+        return map_header(row)
     except ValueError:
         raise InvalidStatement("Ambiguous PDF columns. Export a CSV instead.") from None
+
+
+def _centred_starts(
+    page: Page, top: float, left: list[float], right: list[float]
+) -> list[float] | None:
+    """Recover boundaries when a shaded header spans the table but grid lines are absent."""
+    for rect in page.rects:
+        if not (
+            rect["top"] <= top <= rect["bottom"]
+            and rect["x0"] <= left[0]
+            and rect["x1"] >= right[-1]
+        ):
+            continue
+        # For a centred label the distance to each cell edge is identical.
+        edges = [rect["x0"]]
+        for start, end in zip(left, right, strict=True):
+            if start < edges[-1]:
+                break
+            edges.append(end + (start - edges[-1]))
+        if len(edges) == len(left) + 1 and abs(edges[-1] - rect["x1"]) < 3:
+            return edges[:-1]
+    return None
 
 
 def _aligned_table(page: Page) -> list[list[str]]:
@@ -57,6 +63,10 @@ def _aligned_table(page: Page) -> list[list[str]]:
     starts = []
     numeric_ends = {}
     rows = []
+    centred = False
+    columns = {}
+    anchors = []
+    fragments = []
     for words in lines:
         cells = []
         positions = []
@@ -71,7 +81,10 @@ def _aligned_table(page: Page) -> list[list[str]]:
                 right_edges[-1] = word["x1"]
         header = _header(cells)
         if header:
-            starts = positions
+            columns = header
+            edges = _centred_starts(page, words[0]["top"], positions, right_edges)
+            centred = edges is not None
+            starts = edges or positions
             numeric_ends = {
                 i: right_edges[i]
                 for key, i in header.items()
@@ -89,13 +102,28 @@ def _aligned_table(page: Page) -> list[list[str]]:
             index = max(
                 (i for i, x in enumerate(starts) if word["x0"] >= x - 4), default=0
             )
-            if re.fullmatch(r"[+₦\d.,-]+", word["text"]):
+            if not centred and re.fullmatch(r"[+₦\d.,-]+", word["text"]):
                 for i, end in numeric_ends.items():
                     if abs(word["x1"] - end) <= 3:
                         index = i
                         break
             row[index] = (row[index] + " " + word["text"]).strip()
+        if centred:
+            # A vertically centred date can sit between two lines of narration.
+            y = words[0]["top"]
+            desc = columns["description"]
+            if row[desc]:
+                fragments.append((y, desc, row[desc]))
+                row[desc] = ""
+            if not any(row[i] for i in columns.values()):
+                continue
+            if row[columns["date"]]:
+                anchors.append((y, row))
         rows.append(row)
+    if anchors:
+        for y, desc, text in fragments:
+            _, target = min(anchors, key=lambda pair: abs(pair[0] - y))
+            target[desc] = (target[desc] + " " + text).strip()
     return rows
 
 
@@ -112,6 +140,18 @@ def _page_rows(page: Page) -> list[list[str]]:
     return tables or _aligned_table(page)
 
 
+def _is_summary(page: Page) -> bool:
+    """Only skip a clearly labelled cover without signs of transaction rows."""
+    text = page.extract_text().casefold()
+    if not re.search(r"\b(?:account|statement|balance) summary\b", text):
+        return False
+    return not re.search(
+        r"\b(?:narration|description|remarks|particulars|reference|transaction date)\b"
+        r"|\b\d{1,2}[-/](?:[a-z]{3}|\d{1,2})[-/]\d{2,4}\b[^\n]*\d+\.\d{2}\b",
+        text,
+    )
+
+
 def _extract(document: pdfplumber.PDF) -> list[Transaction]:
     if len(document.pages) > MAX_PDF_PAGES:
         raise InvalidStatement(f"PDF exceeds {MAX_PDF_PAGES} pages.")
@@ -121,7 +161,16 @@ def _extract(document: pdfplumber.PDF) -> list[Transaction]:
         columns = None
         before = len(result)
         pending = []
-        for row in _page_rows(page):
+        rows = _page_rows(page)
+        if (
+            not rows
+            and not result
+            and page.page_number < len(document.pages)
+            and _is_summary(page)
+        ):
+            page.close()
+            continue
+        for row in rows:
             line += 1
             header = _header(row)
             if header:
@@ -148,7 +197,9 @@ def _extract(document: pdfplumber.PDF) -> list[Transaction]:
                 ) from None
         if len(result) == before:
             raise InvalidStatement(
-                f"No supported transaction table on page {page.page_number}. Export CSV or use a PDF with column headings on each page."
+                f"Could not identify transactions on page {page.page_number}. "
+                "Check for a date, narration and debit/credit or amount columns. "
+                "Try the bank's CSV export if the layout differs."
             )
         page.close()
     if not result:

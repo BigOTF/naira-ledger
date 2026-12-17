@@ -60,8 +60,11 @@ the file to a model. The imported transaction data is stored **unencrypted** in 
 Only use a trusted local API or HTTPS.
 
 The limit is 2 MiB per file and 100 pages per PDF. Use statements with selectable
-text, a ruled or aligned table and a header on each page. Scanned images, cover
-pages without transactions and unsupported layouts may require a CSV export.
+text, a ruled or aligned table and a header on each transaction page. The parser
+can skip a clearly labelled opening summary without transaction rows. It recognises
+headings such as Trans. Date, Remarks, Debits and Credits, as well as Posting Date,
+Particulars, Money In and Money Out. It prefers the transaction date over the value
+date. Scans and unsupported layouts may require a CSV export.
 Compare the imported counts and totals with your original statement, especially
 when the bank uses a new layout.
 

@@ -1,4 +1,5 @@
 import csv
+import re
 from io import StringIO
 
 from app.models.transactions import Transaction
@@ -7,18 +8,49 @@ from app.utils.normalise import parse_amount, parse_balance, parse_date
 _ALIASES = {
     "transaction date": "date",
     "posting date": "date",
+    "trans date": "date",
+    "tran date": "date",
+    "txn date": "date",
+    "post date": "date",
+    "date posted": "date",
+    "transaction description": "description",
+    "transaction details": "description",
+    "transaction narration": "description",
+    "particulars": "description",
+    "remarks": "description",
+    "remark": "description",
     "narration": "description",
     "details": "description",
+    "debit amount": "debit",
+    "credit amount": "credit",
+    "debits": "debit",
+    "credits": "credit",
+    "withdrawals": "debit",
+    "deposits": "credit",
+    "dr": "debit",
+    "cr": "credit",
+    "money in": "credit",
+    "money out": "debit",
     "withdrawal": "debit",
     "deposit": "credit",
     "running balance": "balance",
+    "ledger balance": "balance",
+    "transaction amount": "amount",
 }
 _FIELDS = {"date", "description", "amount", "debit", "credit", "balance"}
 
 
+def _column(cell: str) -> str:
+    name = " ".join(cell.lower().replace(".", " ").split())
+    name = re.sub(r"\s*[(\[]?\s*(?:ngn|₦|naira)\s*[)\]]?$", "", name).strip()
+    return _ALIASES.get(name, name)
+
+
 def map_header(row: list[str]) -> dict[str, int] | None:
-    names = [" ".join(cell.lower().split()) for cell in row]
-    names = [_ALIASES.get(name, name) for name in names]
+    names = [_column(cell) for cell in row]
+    # Settlement can occur later than the transaction. Use it only as a fallback.
+    if "date" not in names:
+        names = ["date" if name == "value date" else name for name in names]
     columns = {name: i for i, name in enumerate(names) if name in _FIELDS}
     if not {"date", "description"} <= columns.keys():
         return None

@@ -220,9 +220,19 @@ fee narrations. Preserve original narrations for review.
   npm run lint, npm run build and npm run test:e2e in web/, plus uv run pytest
   and uv run ruff check . in api/.
 
+- [x] 17. **PDF header recognition.** Update api/app/services/pdf.py and README.md.
+  Share map_header(row) and parse_kobo(value) changes in api/app/services/ingest.py
+  and api/app/utils/normalise.py. Test transaction vs value date, wrapped remarks,
+  fractional amounts and alternate bank layouts with synthetic records only.
+  Keep parse_pdf(data, password) -> list[Transaction]. Recognise alternate date,
+  narration and amount labels and a clearly marked leading summary. Reject unknown
+  transaction pages and ambiguous columns. Test synthetic layouts and incomplete
+  imports in api/tests/services/test_pdf.py. From api/ run uv run pytest and
+  uv run ruff check . From web/ run npm test and npm run lint.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–16. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–17. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -231,6 +241,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 17 broadened statement headers and fractional amounts. Synthetic grid and aligned layouts passed with 153 API tests, 12 frontend tests and both linters.
 
 - 2026-12-17 — Step 16 redesigned upload, dashboard and chat. 144 backend tests, 12 component tests, both Edge widths, lint and production build passed.
 
@@ -261,6 +273,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Share column aliases across CSV and PDF, prefer transaction over value date and skip only clearly identified introductory summaries.
 
 - Serve fonts locally and send the synthetic sample through the normal upload pipeline. Show statement-wide category amounts and filter the table on selection.
 

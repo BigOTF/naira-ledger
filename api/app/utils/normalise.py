@@ -24,7 +24,7 @@ _DATE = re.compile(
 )
 _MONEY = re.compile(
     r"(?P<before>[+-]?)\s*(?:(?:₦|NGN)\s*(?P<after>[+-]?)\s*)?"
-    r"(?P<whole>[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.(?P<fraction>[0-9]{1,2}))?",
+    r"(?P<whole>[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|(?=\.))(?:\.(?P<fraction>[0-9]{1,2}))?",
     re.IGNORECASE,
 )
 
@@ -52,7 +52,7 @@ def parse_kobo(value: str) -> int:
     match = _MONEY.fullmatch(value.strip())
     if not match or (match["before"] and match["after"]):
         raise ValueError("Invalid NGN amount")
-    whole = int(match["whole"].replace(",", ""))
+    whole = int(match["whole"].replace(",", "") or "0")
     fraction = (match["fraction"] or "").ljust(2, "0")
     kobo = whole * 100 + int(fraction)
     return -kobo if (match["before"] or match["after"]) == "-" else kobo
