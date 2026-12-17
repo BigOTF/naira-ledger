@@ -154,7 +154,14 @@ fee narrations. Preserve original narrations for review.
     forbidden tables and nested references, writes, multiple statements, functions
     and independent SQLite enforcement.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
-- [ ] 9. **Question answering.** Build the model gateway and LangGraph generation, validation, execution and answer loop. Test with a fake model for error feedback, retry limits, ambiguous dates, empty results and exact totals.
+- [x] 9. **Question answering.** Build the model gateway and LangGraph generation, validation, execution and answer loop. Test with a fake model for error feedback, retry limits, ambiguous dates, empty results and exact totals.
+  - Add api/app/llm.py for LangChain generation, services/questions.py for LangGraph,
+    schemas/questions.py for Question(statement_id, question) and Answer(status, answer,
+    rows, retries). Register routes/questions.py in main.py for POST /ask.
+  - ask(store, request, generate) -> Answer uses statement date bounds, asks for
+    clarification across years and formats exact kobo locally. Never send statement rows.
+  - Test retry feedback, isolation, provider failure, ambiguous dates, empty and exact
+    results in api/tests/routes/test_questions.py. From api/ run uv run pytest and uv run ruff check .
 - [ ] 10. **Accuracy evaluation.** Create at least 20 questions with independently verified answers. Test scoring and report real first-attempt and final answer accuracy, retries and failures by model and dataset. Keep live runs separate from offline tests.
 - [ ] 11. **Web foundation and upload.** Generate Next.js, configure test and lint scripts, connect the API and scope CORS. Test file selection, upload success and errors, allowed origins and production build.
 - [ ] 12. **Statement review.** Display transactions, categories, NGN amounts and explained flags. Test formatting, filtering, empty states and switching statements.
@@ -163,14 +170,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–8 through read-only SQL.
+- **Done** — Steps 0–9 through question answering.
 - **In progress** — None.
-- **Up next** — Step 9, question answering.
+- **Up next** — Step 10, accuracy evaluation.
 - **Handoff notes** — The backend package refactor is complete. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
+
+- 2026-12-17 — Step 9 added POST /ask, Groq and Gemini adapters and three guarded retries. 132 offline tests and Ruff passed.
 
 - 2026-12-17 — Reorganised backend packages and tests before step 9. All 127 tests and Ruff passed.
 
@@ -185,6 +194,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Choose groq or google via api/.env. Only the question, schema, date range and repair context go to the provider. Format results locally.
 
 - Keep domain types separate from HTTP schemas and preserve `app.main:app` as the entry point.
 
