@@ -14,10 +14,14 @@ from app.services.chat_memory import DailyBudget, session_for
 def test_grouped_chart():
     from app.services.questions import _chart, _weekly
 
-    rows = [{"day": "2026-01-" + d, "total_kobo": 9007199254740993} for d in ("01", "02", "05")]
+    rows = [
+        {"day": "2026-01-" + d, "total_kobo": 9007199254740993}
+        for d in ("01", "02", "05")
+    ]
     assert _chart([rows[0], rows[0]]) == []
     assert _chart(_weekly(rows)) == [
-        ("2025-12-29", "18014398509481986"), ("2026-01-05", "9007199254740993")
+        ("2025-12-29", "18014398509481986"),
+        ("2026-01-05", "9007199254740993"),
     ]
 
 
@@ -27,6 +31,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setitem(
         app.dependency_overrides, get_store, lambda: StatementStore(tmp_path)
     )
+    monkeypatch.delenv("LLM_FALLBACK_PROVIDER", raising=False)
     monkeypatch.setenv("LLM_PROVIDER", "groq")
     monkeypatch.setenv("GROQ_API_KEY", "")
     with TestClient(app) as session:
@@ -40,6 +45,42 @@ def _request(client, year=2025):
         "statement_id": receipt["statement_id"],
         "question": "How much did I spend in October?",
     }
+
+
+def test_fallback_and_refresh(client, monkeypatch):
+    calls = []
+
+    def generate(prompt, *, provider="groq"):
+        calls.append(provider)
+        if provider == "groq":
+            raise llm.ModelUnavailable("quota")
+        return "SELECT COUNT(*) AS n FROM transactions WHERE category='rent'"
+
+    monkeypatch.setattr(llm, "generate_sql", generate)
+    monkeypatch.setenv("LLM_FALLBACK_PROVIDER", "google")
+    payload = _request(client)
+    first = client.post("/ask", json=payload).json()
+    assert first["rows"] == [{"n": 0}]
+    assert first["usage"]["providers"] == ["groq", "google"]
+    assert first["usage"]["reserved"] > 0
+    assert client.post(
+        "/category",
+        json={
+            "statement_id": payload["statement_id"],
+            "transaction_id": 1,
+            "category": "rent",
+        },
+    ).is_success
+    repeat = client.post("/ask", json=payload).json()
+    assert repeat["rows"] == [{"n": 1}]
+    assert repeat["usage"]["cached"] and repeat["usage"]["reserved"] == 0
+    assert repeat["usage"]["remaining"] == first["usage"]["remaining"]
+    assert calls == ["groq", "google"]
+    client.post("/ask", json=_request(client))
+    assert calls == ["groq", "google"] * 2
+    monkeypatch.setattr(questions, "budget", DailyBudget(1700))
+    assert client.post("/ask", json=_request(client)).status_code == 429
+    assert calls[-1] == "groq"
 
 
 def test_repair(client, monkeypatch):

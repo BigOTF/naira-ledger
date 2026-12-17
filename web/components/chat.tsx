@@ -58,9 +58,9 @@ function Conversation({id}: {id: string}) {
     setPending(true);
     setError("");
     try {
-      const {answer, status, retries,chart} = await askStatement(id, question, controller.signal);
+      const {answer, status, retries,chart,usage} = await askStatement(id, question, controller.signal);
       if (controller.signal.aborted) return;
-      setTurns(previous => [...previous.slice(-1), {question, answer, status, retries,chart}]);
+      setTurns(previous => [...previous.slice(-1), {question, answer, status, retries,chart,usage}]);
       if (status === "answered") setDraft("");
     } catch (problem) {
       if (!controller.signal.aborted) {
@@ -91,6 +91,9 @@ function Conversation({id}: {id: string}) {
         <strong>{turn.question}</strong>
         <Reply text={turn.answer}/>
         {!!turn.chart?.length && <Bars points={turn.chart.map(([key,value])=>[key,BigInt(value)])}/>}
+        {turn.usage && <small>{turn.usage.cached?"Reused SQL · ":""}
+          {turn.usage.providers.join(" → ")}{turn.usage.providers.length>0?" · ":""}
+          {turn.usage.reserved} units used · {turn.usage.remaining} left today</small>}
         {turn.status === "clarify" && <small>Edit your question below to include the missing detail.</small>}
 
       </article>)}
@@ -103,7 +106,7 @@ function Conversation({id}: {id: string}) {
         onChange={event => setDraft(event.target.value)} disabled={pending} />
       <button disabled={!draft.trim() || pending}>{error ? "Retry question" : "Ask"}</button>
     </form>
-    <small>Only the last two exchanges are shown. Up to three questions go to your AI provider. Leave out sensitive details.</small>
+    <small>Only the last two exchanges are shown. Up to three questions may go to configured AI providers, including any fallback. Leave out sensitive details.</small>
     </section>
     </dialog>
   </>;

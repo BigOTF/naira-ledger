@@ -18,12 +18,17 @@ class Session:
         self.lock = Lock()
         self.saver = InMemorySaver()
         self.updated = 0.0
+        self.cached_sql: tuple[bytes, str] | None = None
 
     def context(self, question: str) -> list[str]:
         checkpoint = (
             self.saver.get(self.config) if monotonic() - self.updated < 1800 else None
         )
         prior = checkpoint["channel_values"]["questions"] if checkpoint else []
+        if not checkpoint:
+            self.cached_sql = None
+        if prior and prior[-1] == question:
+            return prior
         return [*prior, question][-MAX_QUESTIONS:]
 
     def replace(self, saver: InMemorySaver) -> None:
@@ -65,7 +70,15 @@ class DailyBudget:
         self.day = datetime.now(UTC).date()
         self.used = Counter()
 
-    def reserve(self, client: str, prompt: str) -> None:
+    def remaining(self, client: str) -> int:
+        with self.lock:
+            return (
+                self.limit - self.used[client]
+                if self.day == datetime.now(UTC).date()
+                else self.limit
+            )
+
+    def reserve(self, client: str, prompt: str) -> int:
         # Count one unit per UTF-8 byte plus chat framing and the entire output cap.
         cost = len((SYSTEM + prompt).encode()) + 64 + SQL_OUTPUT_TOKENS
         with self.lock:
@@ -76,6 +89,7 @@ class DailyBudget:
             if self.used[client] + cost > self.limit:
                 raise BudgetExceeded
             self.used[client] += cost
+            return cost
 
 
 budget = DailyBudget()

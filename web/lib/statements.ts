@@ -24,6 +24,7 @@ export async function accountRequest(path:string,data?:object){
 }
 
 export type Answer = {
+  usage?: {cached:boolean;providers:string[];reserved:number;remaining:number};
   chart?: [string,string][];
   answer: string;
   status: "answered" | "clarify" | "failed";

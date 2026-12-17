@@ -12,7 +12,15 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=QUESTION_CHARS)
 
 
+class Usage(BaseModel):
+    providers: list[str] = Field(default_factory=list)
+    cached: bool = False
+    reserved: int = 0
+    remaining: int = 0
+
+
 class Answer(BaseModel):
+    usage: Usage | None = None
     status: Literal["answered", "clarify", "failed"]
     answer: str
     rows: list[dict] = Field(default_factory=list)

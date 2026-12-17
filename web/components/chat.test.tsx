@@ -14,6 +14,13 @@ function openChat() {
 const ask = () => fireEvent.click(screen.getByRole("button", {name:/^(Ask|Retry question)$/}));
 const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), {target:{value}});
 
+it("shows session cache and quota",async()=>{
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({answer:"Totals",status:"answered",
+    usage:{providers:[],cached:true,reserved:0,remaining:9100}})));
+  render(<Chat id="one"/>);openChat();type("Repeat");ask();
+  expect(await screen.findByText(/Reused SQL · 0 units used · 9100 left today/)).toBeTruthy();
+});
+
 it("selects exact chart values",async()=>{
   vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({answer:"Totals",status:"answered",chart:[["food","123"],["fees","10"]]})));
   render(<Chat id="one"/>); openChat(); type("Chart expenses"); ask();

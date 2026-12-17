@@ -274,17 +274,22 @@ fee narrations. Preserve original narrations for review.
 - [x] 28. **PDF and Excel reports.** Add api/app/services/reports.py report(rows, kind) -> bytes and GET /report in routes/statements.py. Update uv dependencies and web/lib/statements.ts, components/upload.tsx. Verify exports, exact amounts, monthly totals, flags and formula safety in api/tests/routes/test_statements.py.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 29. **AI caching, fallback and usage.** Update api/app/services/chat_memory.py, routes/questions.py and schemas/questions.py. Cache last successful SQL by prompt digest in Session, run through guard again, reserve each fallback and return usage counters. Show in web/components/chat.tsx via lib/statements.ts. Test cache isolation, guarded refresh, provider limits and counters in api/tests/routes/test_questions.py and chat.test.tsx. Update README and run npm run build and npm run test:e2e.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–28. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–29. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
-- **Up next** — Complete step 10 with the Groq key and record its live results.
+- **Up next** — Step 30 (evaluation dashboard and deployment) is on hold for the user's decision. Step 10 still needs the live Groq evaluation.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 29 completed ai caching, fallback and usage. Both suites and linters passed.
 
 - 2026-12-17 — Step 28 completed pdf and excel reports. Both suites and linters passed.
 
@@ -341,6 +346,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Cache only the last successful SQL per chat and revalidate on reuse. Require explicit fallback configuration and reserve budget for every attempt.
 
 - Generate exports in memory and use text for exact Excel money and untrusted narration cells.
 

@@ -134,6 +134,21 @@ selected provider. Repairs also send generated SQL and error feedback. Raw CSV
 rows and query results are not sent as model context. Avoid sensitive details in
 questions and check the provider's data policy.
 
+Select multiple entries in History to compare statements. Check candidate
+overlaps and same-day matching transfer amounts before excluding either from
+the combined totals. Open one statement for chat, edits and PDF or Excel
+exports. Excel money cells are text to preserve kobo. Dismissing a flag only
+affects the open view. Downloads include all flags and are your responsibility
+to remove.
+
+The last successful SQL is cached in its statement session for an exact repeat
+of the same prompt. Every reuse passes validation and reads current data again.
+No rows are cached. To allow automatic failover, set `LLM_FALLBACK_PROVIDER`
+in api/.env to the other configured provider (groq or google) and restart.
+Leave it unset for single-provider use. A provider error can send the same
+prompt to the fallback, consuming another reservation. Chat shows providers
+attempted and budget units remaining at the time of each answer.
+
 Questions are limited to 320 characters and each SQL generation to 256 output
 tokens. The API reserves one unit per UTF-8 prompt byte plus 64 for framing and
 256 for output on every attempt, including up to three repairs. The daily limit
