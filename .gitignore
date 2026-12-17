@@ -11,6 +11,10 @@ wheels/
 .pytest_cache/
 .ruff_cache/
 *.db
+*.db-journal
+*.db-shm
+*.db-wal
+api/statements/
 *.expires
 node_modules/
 .next/

@@ -99,22 +99,48 @@ flowchart LR
   restricted functions, a work budget and a 1,000-row limit. The chat displays up
   to ten rows. A valid query can still answer the wrong question.
 
+## PostgreSQL setup
+
+Run from `api/` with a new private PostgreSQL database. Keep `DATABASE_URL`
+and `STATEMENT_KEY` (64 random hex characters) outside Git. Generate the key
+once with `uv run python -c "import secrets; print(secrets.token_hex(32))"`
+and back it up separately. Losing the key loses access to encrypted statements.
+Use verified TLS for remote database connections. Set `WEB_ORIGIN` to the
+exact frontend origin. Set `LEDGER_PRODUCTION=1` for HTTPS deployments and
+serve frontend and API on the same site. PostgreSQL sessions use Secure cookies.
+Never put database credentials or the key in a NEXT_PUBLIC variable.
+
+1. Back up existing data and pause writes. Run `uv sync` and
+   `uv run alembic upgrade head` against the new database.
+2. Optionally run `uv run python -m app.db.import_legacy` once. It copies
+   registered users and statements from SQLite to an empty target in one
+   transaction. Sessions, guests and unowned files stay behind. Local files
+   remain unencrypted. Verify imports before retiring the originals.
+3. Restart the API and sign in again. For a separate disposable server test
+   run `uv run --with pgserver python -m pytest tests/db/test_postgres.py`.
+
+Statement snapshots use AES-256-GCM with owner and statement ID as associated
+data. Generated queries run against one statement in memory. Account names,
+IDs and expiration metadata remain visible to database administrators. Enable
+storage and backup encryption with your database host.
+
 ## Privacy and limits
 
 Use **Sign up** or **Sign in** before uploading. Use **Sign out** in the header
-to end the session. SQLite stores users and sessions in \`api/statements/accounts.db\`.
+to end the session. Local development defaults to SQLite in `api/statements/accounts.db`.
 Open **History** and choose a
 saved date range to reopen it. Usernames are case insensitive. The server stores
 salted password verifiers. Sessions last 12 hours and sign-out revokes the
-current token. The browser keeps bearer tokens in session storage. Guest uploads
+current token. The browser uses a SameSite Strict, HttpOnly session cookie. Guest uploads
 use a separate random tab credential. Closing the tab can lose access without
 deleting the files. Signing in leaves guest history separate.
 
-Statement requests require an Authorization bearer token. API clients can POST
-username and password as JSON to `/account/register` or `/account/login` and use
-the returned token for `/upload`, `/history`, review, chat and `/logout`.
-The local app has no account recovery or login throttling. Keep it private.
-Imported data stays unencrypted under `api/statements/<owner>/`. Older unowned
+Save the single-use recovery code shown on signup or first legacy login in a
+password manager. Use **Forgot password?** to set a new password, invalidate all
+sessions and get a replacement code. There is no email reset. Authentication is
+limited to ten attempts per client IP per fixed ten-minute window. API clients
+must retain cookies and send X-Ledger: 1 on authenticated writes without Origin.
+Local SQLite data stays unencrypted under `api/statements/<owner>/`. Older unowned
 files remain on disk outside account history. Re-upload originals to import them.
 Use **Privacy & deletion** to delete a statement now or schedule removal after
 1, 7 or 30 days. Cleanup runs on the next statement request after expiry.

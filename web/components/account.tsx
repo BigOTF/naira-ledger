@@ -12,14 +12,21 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [register,setRegister]=useState(false);
+  const [reset,setReset]=useState(false);
+  const [code,setCode]=useState("");
   const [history,setHistory]=useState(false);
 
   useEffect(()=>{
-    const frame=requestAnimationFrame(()=>setName(sessionStorage.getItem("ledger-name")||""));
-    return ()=>cancelAnimationFrame(frame);
+    sessionStorage.removeItem("ledger-token");
+    sessionStorage.removeItem("ledger-name");
+    let active=true;
+    accountRequest("/session").then(user=>{if(active)setName(user.username||"");}).catch(()=>{});
+    return ()=>{active=false;};
   },[]);
 
   function show(mode:"history"|"login"|"signup"){
+    setReset(false);
+    setCode("");
     setRegister(mode==="signup");
     setHistory(mode==="history");
     setError("");
@@ -31,7 +38,6 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
     setBusy(true);
     setError("");
     setItems([]);
-    setName(sessionStorage.getItem("ledger-name")||"");
     setIds([]);
     try {setItems(await accountRequest("/history"));}
     catch {setError("History unavailable. If your session expired, sign out and sign in again.");}
@@ -44,14 +50,14 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
     setBusy(true);
     setError("");
     try{
-      const result=await accountRequest(register?"/account/register":"/account/login",Object.fromEntries(data));
-      sessionStorage.setItem("ledger-token",result.token);
-      sessionStorage.setItem("ledger-name",String(data.get("username")));
+      const result=await accountRequest(reset?"/account/reset":register?"/account/register":"/account/login",Object.fromEntries(data));
+      setName(result.username);
+      setCode(result.recovery_code||"");
       form.reset();
       open();
       setHistory(true);
       await refresh();
-    }catch{setError("Check your credentials or try a different username.");}
+    }catch(err){setError(err instanceof Error && err.message.startsWith("Too many")?err.message:"Check your username, password or recovery code.");}
     finally{setBusy(false);}
   }
   async function logout(){
@@ -59,9 +65,8 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
     try {await accountRequest("/logout",{});}
     catch {setHistory(true);setError("Could not sign out. Check the connection and retry.");dialog.current?.showModal();return;}
     finally {setBusy(false);}
-    sessionStorage.removeItem("ledger-token");
-    sessionStorage.removeItem("ledger-name");
     setItems([]);
+    setCode("");
     setName("");
     setRegister(false);
     setError("");
@@ -78,20 +83,23 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
       <button disabled={busy} className="primary" onClick={()=>show("signup")}>Sign up</button>
     </>}
     <dialog className="account" ref={dialog} aria-label="Account and history"
-      onClose={()=>dialog.current?.querySelector("form")?.reset()}>
+      onClose={()=>{setCode("");dialog.current?.querySelector("form")?.reset();}}>
       <button className="close" aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button>
-      <h2>{history ? (name?"Signed in as "+name:"Guest history") : register?"Create account":"Sign in"}</h2>
+      <h2>{history ? (name?"Signed in as "+name:"Guest history") : reset?"Reset password":register?"Create account":"Sign in"}</h2>
+      {code&&<p>Save this single-use recovery code privately. It is shown only once.<br/><code>{code}</code></p>}
       {history ? (name && <button disabled={busy} className="secondary" onClick={logout}>Sign out</button>) :
         <>
           <p>Sign in before uploading to keep statements across visits. Guest uploads stay separate in this tab.</p>
-          <form onSubmit={submit}>
+          <form key={reset?"reset":register?"register":"login"} onSubmit={submit}>
             <label>Username<input name="username" required pattern="[a-zA-Z0-9_\-]{3,32}" autoComplete="username"
               placeholder="3–32 letters, numbers, _ or -"/></label>
-            <label>Password<input type="password" name="password" required minLength={12} maxLength={128}
-              autoComplete={register?"new-password":"current-password"} placeholder="12–128 characters"/></label>
-            <button className="primary" disabled={busy}>{register?"Register":"Sign in"}</button>
+            {reset&&<label>Recovery code<input name="code" type="password" required autoComplete="off"/></label>}
+            <label>{reset?"New password":"Password"}<input type="password" name="password" required minLength={12} maxLength={128}
+              autoComplete={register||reset?"new-password":"current-password"} placeholder="12–128 characters"/></label>
+            <button className="primary" disabled={busy}>{reset?"Reset password":register?"Register":"Sign in"}</button>
           </form>
-          <button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}>{register?"Use existing account":"Create account"}</button>
+          {!reset&&<button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}>{register?"Use existing account":"Create account"}</button>}
+          {!register&&<button disabled={busy} onClick={()=>{setReset(!reset);setError("");}}>{reset?"Back to sign in":"Forgot password?"}</button>}
         </>}
       {error && <p role="alert">{error}</p>}
       {history && <>

@@ -11,14 +11,15 @@ def test_guest_expiry_after_tab_closed(tmp_path, monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, get_root, lambda: tmp_path)
     first = {"Authorization": "Bearer guest-" + "a" * 64}
     other = {"Authorization": "Bearer guest-" + "b" * 64}
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Origin": "http://localhost:3000"}) as client:
         data = (Path(__file__).parents[1] / "fixtures" / "signed.csv").read_bytes()
         receipt = client.post(
             "/upload", files={"file": ("test.csv", data)}, headers=first
         ).json()
         assert client.get("/history", headers=other).json() == []
         assert client.post(
-            "/privacy", headers=first,
+            "/privacy",
+            headers=first,
             json=dict(receipt, action="schedule", days=1),
         ).is_success
         marker = next(tmp_path.glob("guest-*/*.expires"))
@@ -29,14 +30,18 @@ def test_guest_expiry_after_tab_closed(tmp_path, monkeypatch):
 
 def test_isolation_and_logout(tmp_path, monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, get_root, lambda: tmp_path)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Origin": "http://localhost:3000"}) as client:
 
         def login(name, action="register"):
             response = client.post(
                 "/account/" + action,
                 json={"username": name, "password": "synthetic-pass-42"},
             )
-            return {"Authorization": "Bearer " + response.json()["token"]}
+            assert "token" not in response.json()
+            assert "httponly" in response.headers["set-cookie"].lower()
+            cookie = response.cookies["ledger"]
+            client.cookies.clear()
+            return {"Cookie": "ledger=" + cookie}
 
         assert client.get("/history").status_code == 401
         alice = login("alice")

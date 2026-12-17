@@ -8,17 +8,19 @@ export type Saved=Receipt & {first:string;last:string;expires:number|null};
 
 function authorized(url:string,options:RequestInit={}){
   const headers=new Headers(options.headers);
-  let token=sessionStorage.getItem("ledger-token") || sessionStorage.getItem("ledger-guest");
+  let token=sessionStorage.getItem("ledger-guest");
   if(!token){
     token="guest-"+Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,"0")).join("");
     sessionStorage.setItem("ledger-guest",token);
   }
   headers.set("Authorization","Bearer "+token);
-  return fetch(url,{...options,headers,cache:"no-store"});
+  headers.set("X-Ledger","1");
+  return fetch(url,{...options,headers,credentials:"include",cache:"no-store"});
 }
 
 export async function accountRequest(path:string,data?:object){
   const response=await authorized(api+path,data?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{});
+  if(response.status===429) throw new Error("Too many attempts. Try again in ten minutes.");
   if(!response.ok) throw new Error("Account request failed");
   return response.json();
 }

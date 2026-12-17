@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 
 test("account history survives logout and honours deletion",async({page})=>{
   await page.route("http://localhost:8000/**",route=>route.continue({
-    url:route.request().url().replace("http://localhost:8000","http://127.0.0.1:8100"),
+    url:route.request().url().replace("http://localhost:8000","http://localhost:8100"),
   }));
   await page.goto("/");
   const history=page.getByRole("button",{name:"History",exact:true});
@@ -14,6 +14,9 @@ test("account history survives logout and honours deletion",async({page})=>{
     await dialog.getByLabel("Password").fill("synthetic-password");
     await dialog.getByRole("button",{name:first?"Register":"Sign in"}).click();
     await expect(dialog.getByText("Signed in as demo_user")).toBeVisible();
+    if(first) await expect(dialog.locator("code")).toHaveText(/^[a-f0-9]{32}$/);
+    expect(await page.evaluate(()=>document.cookie.includes("ledger="))).toBe(false);
+    expect(await page.evaluate(()=>sessionStorage.getItem("ledger-token"))).toBeNull();
   }
   await login(true);
   await page.keyboard.press("Escape");
@@ -49,7 +52,7 @@ for (const width of [1280,390]) {
     await page.setViewportSize({width,height:900});
     // Keep the production bundle unchanged and send only API traffic to the test process.
     await page.route("http://localhost:8000/**", route => route.continue({
-      url: route.request().url().replace("http://localhost:8000", "http://127.0.0.1:8100"),
+      url: route.request().url().replace("http://localhost:8000", "http://localhost:8100"),
     }));
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);

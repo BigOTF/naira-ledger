@@ -27,6 +27,13 @@ class StatementStore:
     def __init__(self, root: Path):
         self.root = root.resolve()
 
+    def entries(self):
+        for path in self.root.glob("*.db"):
+            if path.name.endswith(".pending.db") or path.is_symlink():
+                continue
+            marker = path.with_suffix(".expires")
+            yield UUID(path.stem), int(marker.read_text()) if marker.is_file() else None
+
     def delete(self, key: UUID) -> bool:
         path = self.root / f"{key}.db"
         if not path.is_file() or path.is_symlink():
@@ -88,14 +95,20 @@ class StatementStore:
             pending.unlink(missing_ok=True)
         return key
 
-    def set_category(self, statement_id: UUID, transaction_id: int, category: str) -> bool:
+    def set_category(
+        self, statement_id: UUID, transaction_id: int, category: str
+    ) -> bool:
         path = self.root / f"{statement_id}.db"
         if not path.is_file() or path.is_symlink():
             return False
         with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)) as db, db:
-            return db.execute(
-                "UPDATE transactions SET category=? WHERE id=?", (category, transaction_id)
-            ).rowcount == 1
+            return (
+                db.execute(
+                    "UPDATE transactions SET category=? WHERE id=?",
+                    (category, transaction_id),
+                ).rowcount
+                == 1
+            )
 
     def connect(self, statement_id: UUID) -> sqlite3.Connection:
         if not isinstance(statement_id, UUID):
