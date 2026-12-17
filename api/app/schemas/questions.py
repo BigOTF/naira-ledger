@@ -17,3 +17,4 @@ class Answer(BaseModel):
     answer: str
     rows: list[dict] = Field(default_factory=list)
     retries: int = 0
+    chart: list[tuple[str, str]] = Field(default_factory=list)

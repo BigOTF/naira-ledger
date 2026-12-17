@@ -48,7 +48,8 @@ def ask(
     prompt = f"""SQLite table transactions(id, source_line, date, description, amount_kobo, direction, balance_kobo, category).
 Dates are ISO local text from {first} through {last}. Use inclusive start and exclusive end dates.
 Amounts are positive integer kobo. Spending means direction='debit', income means direction='credit'.
-Categories: transport, food, fees, salary, airtime_data, transfer, refund, health, unknown.
+Categories: transport, food, fees, salary, airtime_data, transfer, refund, health, unknown, shopping, rent, education, subscription, utilities, withdrawal.
+For charts select category or substr(date,1,7) AS month or substr(date,1,10) AS day and SUM(amount_kobo) AS total_kobo. GROUP BY and ORDER BY the label. For weekly charts return daily totals for local grouping.
 Use one SELECT directly from transactions. No joins, CTEs, subqueries or date functions.
 Use SUM, COUNT, MIN, MAX or simple columns. Alias monetary results with suffix _kobo.
 For a person's name match description LIKE '%name%'. For payment details select date, description, direction, amount_kobo, balance_kobo and category.
@@ -102,6 +103,41 @@ Return only requested columns. Earlier questions are context for follow-ups only
     if session and saver is not None:
         session.replace(saver)
     rows = result["rows"]
+    if re.search(r"\b(weekly|each week|by week|per week)\b", question, re.IGNORECASE):
+        rows = _weekly(rows)
     return Answer(
-        status="answered", answer=format_answer(rows), rows=rows, retries=retries
+        status="answered", answer=format_answer(rows), rows=rows, retries=retries,
+        chart=_chart(rows),
     )
+
+
+def _weekly(rows: list[dict]) -> list[dict]:
+    from datetime import date, timedelta
+
+    totals = {}
+    for row in rows:
+        if set(row) != {"day", "total_kobo"} or not isinstance(row["total_kobo"], int):
+            return rows
+        try:
+            day = date.fromisoformat(str(row["day"]))
+        except ValueError:
+            return rows
+        monday = (day - timedelta(days=day.weekday())).isoformat()
+        totals[monday] = totals.get(monday, 0) + row["total_kobo"]
+    return [{"week": k, "total_kobo": v} for k, v in sorted(totals.items())]
+
+
+def _chart(rows: list[dict]) -> list[tuple[str, str]]:
+    if not 2 <= len(rows) <= 366:
+        return []
+    points = {}
+    for row in rows:
+        labels = row.keys() & {"day", "week", "month", "category"}
+        if len(labels) != 1 or len(row) != 2:
+            return []
+        label = row[labels.pop()]
+        value = row.get("total_kobo")
+        if not isinstance(label, str) or label in points or not isinstance(value, int) or value < 0:
+            return []
+        points[label] = str(value)
+    return list(points.items())

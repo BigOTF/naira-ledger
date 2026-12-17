@@ -254,9 +254,12 @@ fee narrations. Preserve original narrations for review.
 - [x] 22. **Automatic financial insights.** Add insights(rows: Transaction[]): string[] in web/components/dashboard.tsx. Test category share, negative flow, peak day and no spending in dashboard.test.tsx. Use integer kobo and no model calls.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 23. **Interactive chat charts.** Update api/app/services/questions.py and schemas/questions.py with chart points [label, kobo string] for grouped results. Render Bars in web/components/chat.tsx via lib/statements.ts. Test exact values, repeated labels and interactive selection in api/tests/routes/test_questions.py and chat.test.tsx.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–22. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–23. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -265,6 +268,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 23 completed interactive chat charts. Both suites and linters passed.
 
 - 2026-12-17 — Step 22 completed automatic financial insights. Both suites and linters passed.
 
@@ -307,6 +312,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Send grouped chart amounts as decimal strings and calculate Monday weeks locally.
 
 - Compute explanations directly from statement totals to keep insights available offline.
 

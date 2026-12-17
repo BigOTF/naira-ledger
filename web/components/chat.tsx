@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, ArrowUpRight, X } from "lucide-react";
+import {Bars} from "./dashboard";
 import { askStatement, type Answer } from "../lib/statements";
 
 type Turn = Answer & { question: string };
@@ -57,9 +58,9 @@ function Conversation({id}: {id: string}) {
     setPending(true);
     setError("");
     try {
-      const {answer, status, retries} = await askStatement(id, question, controller.signal);
+      const {answer, status, retries,chart} = await askStatement(id, question, controller.signal);
       if (controller.signal.aborted) return;
-      setTurns(previous => [...previous.slice(-1), {question, answer, status, retries}]);
+      setTurns(previous => [...previous.slice(-1), {question, answer, status, retries,chart}]);
       if (status === "answered") setDraft("");
     } catch (problem) {
       if (!controller.signal.aborted) {
@@ -82,13 +83,14 @@ function Conversation({id}: {id: string}) {
         <button aria-label="Close chat" onClick={() => dialog.current?.close()}><X/></button>
       </div>
     {!turns.length && !pending && <div className="suggestions">
-      {["How much did I spend on transport?", "What was my largest debit?", "How much did I pay in fees?"].map(q =>
+      {["How much did I spend on transport?", "What was my largest debit?", "How much did I pay in fees?", "Chart my spending by category"].map(q =>
         <button type="button" key={q} onClick={() => {setDraft(q); setError(""); input.current?.focus();}}>{q}<ArrowUpRight/></button>)}
     </div>}
     <div ref={log} role="log" aria-label="Statement answers">
       {turns.map((turn, i) => <article key={i}>
         <strong>{turn.question}</strong>
         <Reply text={turn.answer}/>
+        {!!turn.chart?.length && <Bars points={turn.chart.map(([key,value])=>[key,BigInt(value)])}/>}
         {turn.status === "clarify" && <small>Edit your question below to include the missing detail.</small>}
 
       </article>)}

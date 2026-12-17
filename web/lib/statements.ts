@@ -5,6 +5,7 @@ export type Receipt = { statement_id: string; transaction_count: number };
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type Answer = {
+  chart?: [string,string][];
   answer: string;
   status: "answered" | "clarify" | "failed";
   retries: number;

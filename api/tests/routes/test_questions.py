@@ -11,6 +11,16 @@ from app.routes.dependencies import get_store
 from app.services.chat_memory import DailyBudget, session_for
 
 
+def test_grouped_chart():
+    from app.services.questions import _chart, _weekly
+
+    rows = [{"day": "2026-01-" + d, "total_kobo": 9007199254740993} for d in ("01", "02", "05")]
+    assert _chart([rows[0], rows[0]]) == []
+    assert _chart(_weekly(rows)) == [
+        ("2025-12-29", "18014398509481986"), ("2026-01-05", "9007199254740993")
+    ]
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(questions, "budget", DailyBudget())

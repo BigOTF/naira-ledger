@@ -14,6 +14,13 @@ function openChat() {
 const ask = () => fireEvent.click(screen.getByRole("button", {name:/^(Ask|Retry question)$/}));
 const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), {target:{value}});
 
+it("selects exact chart values",async()=>{
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({answer:"Totals",status:"answered",chart:[["food","123"],["fees","10"]]})));
+  render(<Chat id="one"/>); openChat(); type("Chart expenses"); ask();
+  fireEvent.click(await screen.findByRole("button",{name:"food ₦1.23"}));
+  expect(screen.getByText("food · ₦1.23")).toBeTruthy();
+});
+
 it("submits the selected ID and trimmed question and shows the answer", async () => {
   const post = vi.fn().mockResolvedValue(Response.json({answer:"₦3,000.00",status:"answered",retries:1}));
   vi.stubGlobal("fetch",post);
