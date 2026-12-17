@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {summarize,recurring} from "./dashboard";
+import {summarize,recurring,insights} from "./dashboard";
 export const debit={id:1,description:"Market",category:"fees",direction:"debit" as const,date:"2026-01-01",amount_kobo:BigInt(101),balance_kobo:null};
 it("distinguishes monthly payroll and weekly bills from duplicates",()=>{
   const salary={...debit,direction:"credit" as const,category:"salary",description:"JAN SALARY",date:"2026-01-31"};
@@ -8,6 +8,15 @@ it("distinguishes monthly payroll and weekly bills from duplicates",()=>{
   expect(recurring([debit,debit])).toEqual([]);
   expect(recurring([debit,{...debit,date:"2026-02-19"}])).toEqual([]);
   expect(recurring([debit,{...debit,date:"2026-01-08"},{...debit,date:"2026-01-15"}])[0].cadence).toBe("Weekly");
+});
+
+it("explains spending from exact values and skips missing expenses",()=>{
+  expect(insights([])).toEqual([]);
+  const notes=insights([debit,{...debit,date:"2026-01-02",category:"food",amount_kobo:BigInt(303)}]);
+  expect(notes.join(" ")).toContain("food, about 75%");
+  expect(notes[1]).toContain("2026-01-02");
+  expect(notes[2]).toContain("₦4.04");
+  expect(notes[3]).toContain("25%");
 });
 
 it("compares monthly expenses and handles no inflows",()=>{

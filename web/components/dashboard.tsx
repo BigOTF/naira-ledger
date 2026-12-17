@@ -65,8 +65,29 @@ export function recurring(rows:Transaction[]) {
   });
 }
 
+export function insights(rows:Transaction[],stats=summarize(rows)):string[] {
+  if(!stats.days.length) return [];
+  const totals=new Map<string,bigint>();
+  let spent=BigInt(0);
+  for(const r of rows) if(r.direction==="debit"){
+    spent+=r.amount_kobo;
+    totals.set(r.category,(totals.get(r.category)??BigInt(0))+r.amount_kobo);
+  }
+  const biggest=(a:[string,bigint],b:[string,bigint])=>a[1]>=b[1]?a:b;
+  const [category,value]=[...totals].reduce(biggest);
+  const [date,amount]=stats.days.reduce(biggest);
+  const share=String(value*BigInt(100)/spent);
+  const notes=[category==="unknown" ? share+"% of outflows are uncategorised. Edit their categories below for a clearer breakdown." :
+    "Your largest spending category was "+category.replaceAll("_"," ")+", about "+share+"% of outflows ("+money(value)+")."];
+  if(stats.days.length>1) notes.push("Outflows peaked on "+date+" at "+money(amount)+".");
+  if(stats.net<0) notes.push("Money out exceeded money in by "+money(-stats.net)+" during this period.");
+  if(stats.fees>0 && stats.fees<spent) notes.push("Fees accounted for about "+String(stats.fees*BigInt(100)/spent)+"% of outflows.");
+  return notes;
+}
+
 export default function Dashboard({rows}:{rows:Transaction[]}) {
   const stats=summarize(rows);
+  const notes=insights(rows,stats);
   const patterns=recurring(rows);
   const [monthly,setMonthly]=useState(false);
   return <section className="surface finances">
@@ -85,6 +106,10 @@ export default function Dashboard({rows}:{rows:Transaction[]}) {
     {!!patterns.length && <div><h2>Likely recurring</h2>
       {patterns.map(p=><p key={p.key}><b>{p.salary?"Salary received":"Payment"} · {p.label}</b><br/>
         {p.cadence} · {p.count} occurrences · latest {money(p.amount)}</p>)}
+    </div>}
+    {!!notes.length && <div style={{gridColumn:"1/-1",borderTop:"1px solid var(--line)",paddingTop:16}}>
+      <h2>Statement insights</h2>
+      {notes.map(note=><p key={note}>{note}</p>)}
     </div>}
   </section>;
 }
