@@ -117,7 +117,16 @@ fee narrations. Preserve original narrations for review.
   - Test the repeated fixture ride, near matches, normal spending, credits, sample size,
     fee and median boundaries in `api/tests/test_flags.py`.
   - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
-- [ ] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
+- [x] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
+  - Add `api/app/statements.py` and register its router in `api/app/main.py`.
+    Add python-multipart through uv in `api/pyproject.toml` and `api/uv.lock`.
+  - `upload(file: UploadFile) -> Receipt` at POST /upload returns statement_id and
+    transaction_count. Reject files above 2 MiB, empty data and malformed CSVs.
+  - GET /transactions uses `transactions(statement_id: UUID, offset=0, limit=50) -> Page`
+    with items and total. GET /flags uses `flags(statement_id: UUID) -> list[Flag]`.
+  - Test all three uploads, isolation, pagination bounds, flags, unknown IDs and rejected
+    files in `api/tests/test_statements.py` using temporary storage.
+  - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
 - [ ] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
 - [ ] 9. **Question answering.** Build the model gateway and LangGraph generation, validation, execution and answer loop. Test with a fake model for error feedback, retry limits, ambiguous dates, empty results and exact totals.
 - [ ] 10. **Accuracy evaluation.** Create at least 20 questions with independently verified answers. Test scoring and report real first-attempt and final answer accuracy, retries and failures by model and dataset. Keep live runs separate from offline tests.
@@ -128,15 +137,16 @@ fee narrations. Preserve original narrations for review.
 
 ## Status
 
-- **Done** — Steps 0–6 through unusual activity.
+- **Done** — Steps 0–7 through statement API.
 - **In progress** — None.
-- **Up next** — Step 7, statement API.
+- **Up next** — Step 8, read-only SQL.
 - **Handoff notes** — The backend files were already staged when verified. No frontend exists.
   The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
   model access. Never present simulated results as measured model accuracy.
 
 ## Log
 
+- 2026-12-17 — Step 7 completed statement API. Pytest and Ruff passed.
 - 2026-12-17 — Step 6 completed unusual activity. Pytest and Ruff passed.
 - 2026-12-17 — Step 5 completed categorisation. Pytest and Ruff passed.
 - 2026-12-17 — Step 4 completed statement storage. Pytest and Ruff passed.
@@ -147,6 +157,7 @@ fee narrations. Preserve original narrations for review.
 
 ## Decisions
 
+- Accept up to 2 MiB per CSV, paginate by input order and calculate flags across the entire selected statement.
 - Use review heuristics of fees above ₦500 and non-fee debits above 3× the category median for samples of five or more. Flags are not fraud findings.
 - Persist the first matching category at import. Refunds and fees take priority over payment channels.
 - Publish a UUID-named database only after commit. Open existing statements in SQLite read-only mode.
