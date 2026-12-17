@@ -4,6 +4,25 @@ export type Receipt = { statement_id: string; transaction_count: number };
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+export type Answer = {
+  answer: string;
+  status: "answered" | "clarify" | "failed";
+  retries: number;
+};
+
+export async function askStatement(id: string, question: string, signal: AbortSignal): Promise<Answer> {
+  const response = await fetch(api + "/ask", {
+    method: "POST", signal,
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({statement_id: id, question}),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || typeof data?.answer !== "string") {
+    throw new Error(typeof data?.detail === "string" ? data.detail : "Question failed. Please try again.");
+  }
+  return data;
+}
+
 export async function uploadStatement(file: File): Promise<Receipt> {
   const body = new FormData();
   body.append("file", file);

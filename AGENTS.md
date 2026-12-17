@@ -186,20 +186,28 @@ fee narrations. Preserve original narrations for review.
     with money(value). Review filters by description, category and flag and pages the results.
   - Test exact values, no matches, flag reasons, failed loads and switching IDs. Run
     uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/.
-- [ ] 13. **Question UI.** Add statement-scoped chat with loading, answer and error states. Test submission, failure recovery and stale answers after changing statements.
+- [x] 13. **Question UI.** Add statement-scoped chat with loading, answer and error states. Test submission, failure recovery and stale answers after changing statements.
+  - Add web/components/chat.tsx and chat.test.tsx. Mount Chat({id}) from upload.tsx,
+    style in globals.css and add askStatement(id, question, signal) in lib/statements.ts.
+  - POST one question at a time. Show answer, clarification, retries, loading state and
+    recoverable errors. Abort in-flight requests and reset history on statement change.
+  - Test blank input, exact payload, retry after errors and late answers. From api/ run
+    uv run pytest and uv run ruff check . From web/ run npm test and npm run lint.
 - [ ] 14. **End-to-end demo and documentation.** Exercise upload through review and questions in a browser. Document setup, architecture, privacy, limitations and measured results in README. Verify clean setup, browser tests, both suites, lint and production build.
 
 ## Status
 
-- **Done** — Steps 0–9, offline evaluation and steps 11–12.
+- **Done** — Steps 0–9, offline evaluation and steps 11–13.
 - **In progress** — None.
-- **Up next** — Step 13, statement questions.
+- **Up next** — Step 14, end-to-end demo and documentation.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Run step 10 separately for each provider after
   the user adds keys. Never present simulated results as measured model accuracy.
 
 ## Log
+
+- 2026-12-17 — Step 13 added statement chat with cancellation, clarification and retries. 137 API and 9 web tests, lint and type checks passed.
 
 - 2026-12-17 — Step 12 added searchable transactions, statement totals and explained flags. 137 API and 6 web tests, lint and type checks passed.
 
@@ -222,6 +230,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep chat history in memory per statement and send one standalone question per request.
 
 - Load all pages before filtering. Preserve integer kobo with lossless JSON parsing and BigInt.
 

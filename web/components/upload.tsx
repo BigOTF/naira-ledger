@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Review from "./review";
+import Chat from "./chat";
 import { uploadStatement, type Receipt } from "../lib/statements";
 
 export default function Upload() {
@@ -50,6 +51,7 @@ export default function Upload() {
       <button onClick={() => { setReceipt(null); setFile(null); }}>Upload another statement</button>
       </div>
       <Review key={receipt.statement_id} id={receipt.statement_id} />
+      <Chat id={receipt.statement_id} />
     </section>;
   }
 

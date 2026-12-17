@@ -77,3 +77,13 @@ td:nth-last-child(-n+2), th:nth-last-child(-n+2) { text-align:right; white-space
   .filters input { flex-basis:100%; }
   .toolbar button { margin-left:0; }
 }
+
+.chat { margin-top:22px; }
+.chat h2 { margin-bottom:6px; }
+.chat > p { font-size:14px; margin-bottom:14px; }
+.chat article { margin:16px 0; overflow-wrap:anywhere; }
+.chat article strong { display:block; text-align:right; }
+.chat article p { background:#eff6ef; border-radius:12px; padding:12px 16px; margin:8px 0; white-space:pre-wrap; }
+.chat small { display:block; color:#546b62; }
+.chat button { min-width:85px; }
+@media(max-width:480px) { .chat input, .chat button { flex-basis:100%; } }

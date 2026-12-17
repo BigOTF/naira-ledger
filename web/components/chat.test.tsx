@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import React from "react";
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react";
+import {afterEach, expect, it, vi} from "vitest";
+import Chat from "./chat";
+
+afterEach(() => {cleanup(); vi.unstubAllGlobals();});
+const ask = () => fireEvent.click(screen.getByRole("button"));
+const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), {target:{value}});
+
+it("submits the selected ID and trimmed question and shows the answer", async () => {
+  const post = vi.fn().mockResolvedValue(Response.json({answer:"₦3,000.00",status:"answered",retries:1}));
+  vi.stubGlobal("fetch",post);
+  render(<Chat id="one"/>);
+  type("  "); ask();
+  expect(post).not.toHaveBeenCalled();
+  type(" Transport? "); ask();
+  expect(screen.getByRole("status")).toBeTruthy();
+  expect(await screen.findByText("₦3,000.00")).toBeTruthy();
+  expect(JSON.parse(post.mock.calls[0][1].body)).toEqual({statement_id:"one",question:"Transport?"});
+});
+
+it("preserves a question for retry and clarification", async () => {
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce(Response.json({detail:"Offline"},{status:503}))
+    .mockResolvedValueOnce(Response.json({answer:"Which year?",status:"clarify",retries:0})));
+  render(<Chat id="one"/>);
+  type("October?"); ask();
+  expect(await screen.findByText("Offline")).toBeTruthy();
+  ask();
+  expect(await screen.findByText("Which year?")).toBeTruthy();
+  expect(screen.getByDisplayValue("October?")).toBeTruthy();
+});
+
+it("aborts stale requests and clears history when switching", async () => {
+  let finish!: (value: Response) => void;
+  const post = vi.fn().mockResolvedValueOnce(Response.json({answer:"First",status:"answered",retries:0}))
+    .mockReturnValueOnce(new Promise<Response>(resolve => {finish = resolve;}));
+  vi.stubGlobal("fetch",post);
+  const view = render(<Chat id="one"/>);
+  type("A"); ask();
+  await screen.findByText("First");
+  type("B"); ask();
+  view.rerender(<Chat id="two"/>);
+  expect(post.mock.calls[1][1].signal.aborted).toBe(true);
+  await act(async () => finish(Response.json({answer:"Late",status:"answered",retries:0})));
+  expect(screen.queryByText(/First|Late/)).toBeNull();
+});
