@@ -39,8 +39,35 @@ export function Bars({points}:{points:[string,bigint][]}) {
   </div>;
 }
 
+export function recurring(rows:Transaction[]) {
+  const groups=new Map<string,Transaction[]>();
+  for(const row of rows){
+    const salary=row.direction==="credit" && row.category==="salary";
+    if(!salary && row.direction!=="debit") continue;
+    const label=row.description.toUpperCase().replace(/\b\d{5,}\b/g,"")
+      .replace(/\b(?:JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN[E]?|JUL[Y]?|AUG(?:UST)?|SEP(?:TEMBER)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\b/g,"")
+      .replace(/\s+/g," ").trim();
+    if(!label || /^(NIP|TRF|POS|WEB|TRANSFER)$/.test(label)) continue;
+    const key=salary?"salary:"+label:String(row.amount_kobo)+":"+label;
+    const group=groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key,group);
+  }
+  return [...groups].flatMap(([key,group])=>{
+    if(group.length<2) return [];
+    group.sort((a,b)=>a.date.localeCompare(b.date));
+    const dates=group.map(row=>Date.parse(row.date.slice(0,10)));
+    const gaps=dates.slice(1).map((d,i)=>(d-dates[i])/86400000);
+    const cadence=gaps.every(n=>n>=26 && n<=35) ? "Monthly" :
+      gaps.length>=2 && gaps.every(n=>n>=6 && n<=8) ? "Weekly" : "";
+    return cadence ? [{key,cadence,label:key.slice(key.indexOf(":")+1),
+      salary:key.startsWith("salary:"),count:group.length,amount:group.at(-1)!.amount_kobo}] : [];
+  });
+}
+
 export default function Dashboard({rows}:{rows:Transaction[]}) {
   const stats=summarize(rows);
+  const patterns=recurring(rows);
   const [monthly,setMonthly]=useState(false);
   return <section className="surface finances">
     <div><h2>Cash flow</h2>
@@ -55,5 +82,9 @@ export default function Dashboard({rows}:{rows:Transaction[]}) {
     </div>}
     {!!stats.top.length && <div><h2>Top outgoing payments</h2>
       {stats.top.map(([name,v])=><p key={name}>{name} · {money(v)}</p>)}</div>}
+    {!!patterns.length && <div><h2>Likely recurring</h2>
+      {patterns.map(p=><p key={p.key}><b>{p.salary?"Salary received":"Payment"} · {p.label}</b><br/>
+        {p.cadence} · {p.count} occurrences · latest {money(p.amount)}</p>)}
+    </div>}
   </section>;
 }
