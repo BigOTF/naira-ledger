@@ -1,0 +1,133 @@
+# Bank Statement Analyzer
+
+This file is the single source of truth for scope, workflow, plan and status.
+
+## Scope
+
+Build a portfolio-grade app for Nigerian bank CSV statements. Users upload a statement,
+inspect normalised and categorised transactions, review unusual activity and ask questions
+such as “How much did I spend on transport in October?” Generate SQL, validate it,
+execute it and feed errors back to the model for bounded retries. Measure answer accuracy
+against known results. Ship a working web UI, automated tests and a reproducible demo.
+
+Handle junk lines before headers, DD/MM/YYYY and DD-Mon-YYYY with optional times,
+currency symbols and thousands separators, separate debit and credit columns or a signed
+amount. Expect noisy NIP, USSD, POS, WEB, TRF, airtime, stamp duty, SMS and maintenance
+fee narrations. Preserve original narrations for review.
+
+## Repo layout and stack
+
+- Root holds `AGENTS.md`, `README.md` and `.gitignore`. Never create `src/`, put Python
+  files at the root or put frontend files in `api/`.
+- `api/` is the Python 3.12 uv project. Code lives in `api/app/` and tests in `api/tests/`.
+  Run all Python commands from `api/`. Use uv only, including `uv sync`, `uv add` and
+  `uv run`. Never invoke pip or venv directly.
+- Backend uses FastAPI, Uvicorn, Pydantic, pandas, SQLite (stdlib sqlite3), sqlglot,
+  LangChain and LangGraph for the agent, pytest, httpx and Ruff.
+- Create `web/` only at the frontend step. From the root run
+  `npx create-next-app@latest web --ts --app --eslint --tailwind --no-src-dir --use-npm --yes`.
+  Never hand-write the scaffold. Run all subsequent frontend commands from `web/` with npm.
+- Keep `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `*.db`, `node_modules/`,
+  `.next/` and `.env` ignored.
+
+## Constraints
+
+- All money is NGN. Parse text exactly and store integer kobo. Never use floats for money.
+- Route all model calls through `api/app/llm.py`. Never call an LLM SDK elsewhere.
+- Validate every generated query in `api/app/sql_guard.py`, including retries. Require one
+  read-only SELECT over the allow-listed table and execute only on a read-only connection
+  scoped to the selected statement. Reject unsupported SQL before execution.
+- Use synthetic data for fixtures and demos. Keep secrets and raw statements out of logs.
+
+## Working rules
+
+1. On “next”, do exactly the first pending step and stop. Check the repo against Status.
+   Trust the repo, correct discrepancies here and tell the user. If asked to change the
+   plan, edit it here and report what changed.
+2. Before coding, mark the step in progress and expand its Plan entry with files to create
+   or change, signatures, data shapes, edge cases, tests and exact verification commands.
+   Check existing files and exports first. Follow local naming and stay within the step.
+3. If the user implemented or edited the step, review against its outline, run checks and
+   suggest minimal fixes. Do not redo their work.
+4. Every step ships with tests. From `api/` run `uv run pytest` and `uv run ruff check .`.
+   Once `web/` exists also run `npm test` and `npm run lint` there. Run step-specific
+   checks too. Leave the box open if any required check fails.
+5. After success tick the step, add one Log line, refresh Status and record meaningful
+   decisions one per line. End with what changed, how to test and what comes next.
+   Wait for “next” before starting another step.
+
+## Plan
+
+- [x] 0. **Monorepo foundation.** Verify the uv project, dependencies and health endpoint under `api/`. Check layout, ignore rules, uv sync, pytest and Ruff.
+- [x] 1. **Statement examples.** Create three synthetic CSVs covering split columns, signed amounts and junk headers. Test fixture structure and independently calculated counts and kobo totals.
+  - Add UTF-8 files under `api/tests/fixtures/` with six transactions each. Use date,
+    narration, debit and credit in `split.csv`, date, description and signed amount in
+    `signed.csv`, and three preamble lines before split columns in `preamble.csv`.
+    End each row with a running balance. Opening balances are zero.
+  - Include blank opposite columns, quoted commas, ₦, fractional naira, optional times,
+    both date formats, noisy narration and a month boundary.
+  - Add `api/tests/test_fixtures.py` with test-only `_kobo(value: str) -> int` for
+    fixed two-decimal literals and `test_statement_fixture(name: str) -> None`.
+    Check exact headers, preamble, widths, counts, debit and credit totals in integer
+    kobo and every running balance against independent expectations. No application parser.
+  - From `api/` run `uv run pytest tests/test_fixtures.py`, `uv run pytest` and `uv run ruff check .`.
+- [x] 2. **Field normalisation.** Parse dates, amounts, direction and balance. Test symbols, commas, blanks, conflicting columns, invalid dates and sub-kobo precision.
+  - Create `api/app/normalise.py` for individual CSV cells. Leave headers and rows to step 3.
+  - `parse_date(value: str) -> datetime` accepts both day-first formats with optional
+    HH:MM or HH:MM:SS. Preserve local time and use midnight for dates alone.
+  - `parse_kobo(value: str) -> int` validates grouping, optional sign and ₦ or NGN,
+    then converts digits directly. Reject invalid fields with ValueError, never round.
+    `parse_balance(value: str | None) -> int | None` preserves negatives and zero, blanks become None.
+  - `parse_amount(*, amount: str | None = None, debit: str | None = None, credit: str | None = None) -> Amount`
+    returns a named tuple with positive integer amount_kobo and direction (debit or credit).
+    Require one signed nonzero amount or one positive split side. Allow a blank or zero
+    opposite side. Reject mixed layouts, negative split values and missing movements.
+  - In `api/tests/test_normalise.py` test valid and invalid dates, times, exact kobo,
+    malformed grouping, excess precision, optional balances and all direction conflicts.
+    From `api/` run `uv run pytest tests/test_normalise.py`, `uv run pytest` and `uv run ruff check .`.
+- [x] 3. **CSV ingestion.** Detect headers, map aliases and return typed rows with source lines and errors. Compare all fixtures with expected rows and test malformed files.
+  - Add `api/app/ingest.py` with `parse_csv(data: bytes) -> list[Transaction]`.
+  - Transaction carries source_line, date (datetime), original description, amount_kobo,
+    direction and optional balance_kobo. Reject the whole file on a line-specific error.
+  - In `api/tests/test_ingest.py` check all fixture movements, BOM, quoted lines,
+    missing or ambiguous headers, bad encoding, malformed rows and invalid fields.
+  - Verify from `api/` with `uv run pytest` and `uv run ruff check .`.
+- [ ] 4. **Statement storage.** Persist each upload in isolated SQLite storage with stable transaction IDs. Test exact round trips, rollback and separation between uploads.
+- [ ] 5. **Categorisation.** Apply ordered narration rules with an explicit unknown category. Test noisy labels, overlapping matches, transfers, fees and unknowns.
+- [ ] 6. **Unusual activity.** Explain possible duplicates, spending outliers and unusual fees. Test known flags, normal transactions, small samples and boundary amounts.
+- [ ] 7. **Statement API.** Connect upload, analysis, transaction listing and flags. Test full fixture uploads, pagination, invalid files, size limits and unknown IDs with FastAPI.
+- [ ] 8. **Read-only SQL.** Validate SQL structure and table references with sqlglot and enforce SQLite read-only execution. Test valid aggregates, forbidden tables, nested references, writes and multiple statements.
+- [ ] 9. **Question answering.** Build the model gateway and LangGraph generation, validation, execution and answer loop. Test with a fake model for error feedback, retry limits, ambiguous dates, empty results and exact totals.
+- [ ] 10. **Accuracy evaluation.** Create at least 20 questions with independently verified answers. Test scoring and report real first-attempt and final answer accuracy, retries and failures by model and dataset. Keep live runs separate from offline tests.
+- [ ] 11. **Web foundation and upload.** Generate Next.js, configure test and lint scripts, connect the API and scope CORS. Test file selection, upload success and errors, allowed origins and production build.
+- [ ] 12. **Statement review.** Display transactions, categories, NGN amounts and explained flags. Test formatting, filtering, empty states and switching statements.
+- [ ] 13. **Question UI.** Add statement-scoped chat with loading, answer and error states. Test submission, failure recovery and stale answers after changing statements.
+- [ ] 14. **End-to-end demo and documentation.** Exercise upload through review and questions in a browser. Document setup, architecture, privacy, limitations and measured results in README. Verify clean setup, browser tests, both suites, lint and production build.
+
+## Status
+
+- **Done** — Steps 0–3 through CSV ingestion.
+- **In progress** — None.
+- **Up next** — Step 4, statement storage.
+- **Handoff notes** — The backend files were already staged when verified. No frontend exists.
+  The existing `docs/steps/` placeholder needs no separate plan. Live evaluation will need
+  model access. Never present simulated results as measured model accuracy.
+
+## Log
+
+- 2026-12-17 — Step 3 completed CSV ingestion. Pytest and Ruff passed.
+- 2026-12-17 — Step 2 added date, kobo, balance and direction parsing. All 47 new tests, 51 total tests and Ruff passed.
+- 2026-12-17 — Step 1 added three CSV fixtures and verified 18 transactions, running balances and totals. All four tests and Ruff passed.
+- 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
+
+## Decisions
+
+- Reject invalid statements as a unit and report the starting physical line of a malformed record.
+- Preserve local statement times without timezone conversion and use midnight when time is absent.
+- Store transaction magnitudes as positive kobo with separate direction. Keep balances signed and distinguish missing balances from zero.
+- Keep expected fixture totals independent of application parsing and preserve the repeated ride charge as a potential duplicate.
+- Use a separate SQLite database per statement to isolate uploads and scope generated queries.
+- Start with deterministic category rules so results are reproducible and unknowns remain visible.
+- Allow up to three retries after the initial query and validate every attempt.
+- Score answers against expected values so equivalent SQL can receive credit.
+- Use the Next.js app directory directly under `web/` to avoid a `src/` tree.
