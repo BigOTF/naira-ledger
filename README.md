@@ -150,8 +150,8 @@ of the same prompt. Every reuse passes validation and reads current data again.
 No rows are cached. To allow automatic failover, set `LLM_FALLBACK_PROVIDER`
 in api/.env to the other configured provider (groq or google) and restart.
 Leave it unset for single-provider use. A provider error can send the same
-prompt to the fallback, consuming another reservation. Chat shows providers
-attempted and budget units remaining at the time of each answer.
+prompt to the fallback, consuming another reservation. Chat shows the remaining
+daily allowance as a percentage after the latest answer.
 
 Questions are limited to 320 characters and each SQL generation to 256 output
 tokens. The API reserves one unit per UTF-8 prompt byte plus 64 for framing and

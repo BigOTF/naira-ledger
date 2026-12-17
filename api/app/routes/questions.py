@@ -19,7 +19,7 @@ def ask_question(request: Question, store: Store, http: Request) -> Answer:
 
     primary = os.getenv("LLM_PROVIDER", "groq")
     fallback = os.getenv("LLM_FALLBACK_PROVIDER", "")
-    usage = Usage()
+    usage = Usage(limit=budget.limit)
     initial = None
     candidate = ""
     provider = primary

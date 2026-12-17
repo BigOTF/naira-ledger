@@ -13,6 +13,7 @@ class Question(BaseModel):
 
 
 class Usage(BaseModel):
+    limit: int = 0
     providers: list[str] = Field(default_factory=list)
     cached: bool = False
     reserved: int = 0

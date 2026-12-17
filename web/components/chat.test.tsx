@@ -14,11 +14,19 @@ function openChat() {
 const ask = () => fireEvent.click(screen.getByRole("button", {name:/^(Ask|Retry question)$/}));
 const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), {target:{value}});
 
-it("shows session cache and quota",async()=>{
+it.each([[9100,"37%"],[0,"0%"]])("shows remaining allowance for %i",async(remaining,label)=>{
   vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({answer:"Totals",status:"answered",
-    usage:{providers:[],cached:true,reserved:0,remaining:9100}})));
+    usage:{providers:["groq"],cached:true,reserved:0,remaining,limit:24000}})));
   render(<Chat id="one"/>);openChat();type("Repeat");ask();
-  expect(await screen.findByText(/Reused SQL · 0 units used · 9100 left today/)).toBeTruthy();
+  expect(await screen.findByText("Daily chat allowance remaining · "+label)).toBeTruthy();
+  expect(screen.queryByText(/groq|SQL|units used/i)).toBeNull();
+});
+
+it("keeps provider errors out of the conversation",async()=>{
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({detail:"GROQ_API_KEY"},{status:503})));
+  render(<Chat id="one"/>);openChat();type("Repeat");ask();
+  expect(await screen.findByText(/Chat is temporarily unavailable/)).toBeTruthy();
+  expect(screen.queryByText(/groq/i)).toBeNull();
 });
 
 it("selects exact chart values",async()=>{
@@ -45,7 +53,7 @@ it("preserves a question for retry and clarification", async () => {
     .mockResolvedValueOnce(Response.json({answer:"Which year?",status:"clarify",retries:0})));
   render(<Chat id="one"/>); openChat();
   type("October?"); ask();
-  expect(await screen.findByText("Offline")).toBeTruthy();
+  expect(await screen.findByText(/Chat is temporarily unavailable/)).toBeTruthy();
   ask();
   expect(await screen.findByText("Which year?")).toBeTruthy();
   expect(screen.getByDisplayValue("October?")).toBeTruthy();

@@ -91,9 +91,6 @@ function Conversation({id}: {id: string}) {
         <strong>{turn.question}</strong>
         <Reply text={turn.answer}/>
         {!!turn.chart?.length && <Bars points={turn.chart.map(([key,value])=>[key,BigInt(value)])}/>}
-        {turn.usage && <small>{turn.usage.cached?"Reused SQL · ":""}
-          {turn.usage.providers.join(" → ")}{turn.usage.providers.length>0?" · ":""}
-          {turn.usage.reserved} units used · {turn.usage.remaining} left today</small>}
         {turn.status === "clarify" && <small>Edit your question below to include the missing detail.</small>}
 
       </article>)}
@@ -106,8 +103,15 @@ function Conversation({id}: {id: string}) {
         onChange={event => setDraft(event.target.value)} disabled={pending} />
       <button disabled={!draft.trim() || pending}>{error ? "Retry question" : "Ask"}</button>
     </form>
-    <small>Only the last two exchanges are shown. Up to three questions may go to configured AI providers, including any fallback. Leave out sensitive details.</small>
+    <Allowance usage={turns.at(-1)?.usage}/>
+    <small>Keep account numbers and passwords out of chat. Up to three recent questions may be shared with AI services. Check answers against your statement.</small>
     </section>
     </dialog>
   </>;
+}
+
+function Allowance({usage}:{usage:Answer["usage"]}){
+  if(!usage?.limit) return null;
+  const percent=Math.floor(100*usage.remaining/usage.limit);
+  return <small>Daily chat allowance remaining · {percent===0&&usage.remaining>0?"<1":percent}%</small>;
 }

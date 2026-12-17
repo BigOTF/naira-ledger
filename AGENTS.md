@@ -280,17 +280,22 @@ fee narrations. Preserve original narrations for review.
 - [x] 29a. **Dashboard and account controls.** Update web/components/{account,review,dashboard}.tsx, app/globals.css and README. Keep filters separate from explicit editing, expose sign in/up/out, fit Bars(points) on mobile and test transfer labels in dashboard.test.tsx. Verify account and editing flows in e2e/statement.spec.ts with npm run build and npm run test:e2e.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 30A. **Customer experience cleanup.** Update api/app/{schemas,routes}/questions.py and web/components/chat.tsx, lib/statements.ts, chat.test.tsx. Test daily allowance percentage, zero budget and friendly failures without exposing model or cache details.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
 - **Done** — Steps 0–9 and 11–29. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
-- **Up next** — Step 30 (evaluation dashboard and deployment) is on hold for the user's decision. Step 10 still needs the live Groq evaluation.
+- **Up next** — Complete 30A–30C locally. Leave Render configuration, deployment and live Groq evaluation pending.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 30A completed customer experience cleanup. Both suites and linters passed.
 
 - 2026-12-17 — Step 29a completed dashboard and account controls. Both suites and linters passed.
 
@@ -351,6 +356,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Show the remaining daily allowance once and keep provider configuration errors out of chat.
 
 - Keep row categories locked by default. Expose account actions independently of History and show up to 31 trend bars per page.
 

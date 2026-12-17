@@ -24,7 +24,7 @@ export async function accountRequest(path:string,data?:object){
 }
 
 export type Answer = {
-  usage?: {cached:boolean;providers:string[];reserved:number;remaining:number};
+  usage?: {limit:number;remaining:number};
   chart?: [string,string][];
   answer: string;
   status: "answered" | "clarify" | "failed";
@@ -38,6 +38,8 @@ export async function askStatement(id: string, question: string, signal: AbortSi
     body: JSON.stringify({statement_id: id, question}),
   });
   const data = await response.json().catch(() => null);
+  if(response.status===503) throw new Error("Chat is temporarily unavailable. You can still review your transactions.");
+  if(response.status===429) throw new Error("Your daily chat allowance is used up. Try again after midnight UTC.");
   if (!response.ok || typeof data?.answer !== "string") {
     throw new Error(typeof data?.detail === "string" ? data.detail : "Question failed. Please try again.");
   }
