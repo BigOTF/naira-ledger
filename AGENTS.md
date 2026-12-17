@@ -287,17 +287,22 @@ fee narrations. Preserve original narrations for review.
 - [x] 30B. **PostgreSQL and session security.** Add SQLAlchemy engine, Alembic migrations and encrypted statement store in api/app/db/, api/migrations/, with explicit legacy importer. Keep local SQLite compatibility. Update routes, main, security and web account/API client for HttpOnly cookies, CSRF checks, throttling and single-use recovery. Test owner(UUID), read-only query snapshots, expiry, wrong key, isolation and reset via tests/db and tests/routes, run PostgreSQL integration, npm run build and npm run test:e2e.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 30C. **Private AI evaluation and monitoring.** Update api/evaluation/run.py, add evaluation/dashboard.py, app/services/metrics.py, llm.py and questions route instrumentation. Render local HTML from synthetic evaluation history plus opt-in aggregate runtime counts. Test latency, usage, errors, escaping and privacy in tests/test_evaluation.py and tests/test_llm.py. Update README and .gitignore. Run uv run python -m evaluation.dashboard.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–29. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30C. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
-- **Up next** — Complete 30A–30C locally. Leave Render configuration, deployment and live Groq evaluation pending.
+- **Up next** — Configure Render access with the user before deployment work. Step 10 still needs live Groq results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 30C completed private ai evaluation and monitoring. Both suites and linters passed.
 
 - 2026-12-17 — Step 30B completed postgresql and session security. Both suites and linters passed.
 
@@ -362,6 +367,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep evaluation results in an offline HTML report. Runtime counters are opt-in and exclude customer content and identifiers.
 
 - Use owner-bound encrypted PostgreSQL snapshots, read-only SQLite for model queries and single-use recovery codes. Verified migration against disposable PostgreSQL and all three browser flows.
 

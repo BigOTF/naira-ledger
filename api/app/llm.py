@@ -26,7 +26,12 @@ def model_name(provider: str) -> str:
     return os.getenv(provider.upper() + "_MODEL") or _DEFAULTS[provider]
 
 
-def generate_sql(prompt: str, *, provider: str | None = None) -> str:
+def generate_sql(
+    prompt: str,
+    *,
+    provider: str | None = None,
+    observe: Callable[[int | None], None] | None = None,
+) -> str:
     provider = provider or os.getenv("LLM_PROVIDER", "groq")
     name = model_name(provider)
     variable = provider.upper() + "_API_KEY"
@@ -53,6 +58,12 @@ def generate_sql(prompt: str, *, provider: str | None = None) -> str:
                 ("human", prompt),
             ]
         )
+        if observe is not None:
+            metadata = getattr(response, "usage_metadata", None)
+            tokens = (
+                metadata.get("total_tokens") if isinstance(metadata, dict) else None
+            )
+            observe(tokens if isinstance(tokens, int) else None)
         return re.sub(
             r"^\s*```(?:sql|sqlite)?\s*|\s*```\s*$",
             "",

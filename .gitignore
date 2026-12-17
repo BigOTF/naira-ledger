@@ -15,6 +15,7 @@ wheels/
 *.db-shm
 *.db-wal
 api/statements/
+api/.private-reports/
 *.expires
 node_modules/
 .next/

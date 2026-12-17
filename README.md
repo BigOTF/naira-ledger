@@ -188,6 +188,29 @@ tracks usage separately and resets it at midnight UTC or on restart.
 
 ## Accuracy evaluation
 
+### Private developer dashboard
+
+From `api/`, run `uv run python -m evaluation.dashboard` and open
+`.private-reports/index.html` locally. The report is a static snapshot.
+Rebuild it to refresh. There is no customer-facing URL or web navigation item.
+Before the first local benchmark, the Google card identifies the documented
+historical result. Missing measures stay unavailable.
+
+Completed benchmark runs save JSON files under `.private-reports/` with exact
+synthetic misses, first and final accuracy, retries, mean provider time excluding
+intentional pauses and reported token totals. The benchmark uses paid or
+free-tier quota and bypasses the interactive per-IP limit. It does not run
+when you open or rebuild the dashboard.
+
+Set `LEDGER_METRICS=1` in the API environment and restart to collect optional
+local daily chat totals by provider path and outcome. They include latency,
+reserved units, cache hits and retries. No questions, SQL, statement data or
+user identifiers are written to the runtime counters. Reports are ignored
+by Git. Keep the directory private. Local counters do not automatically survive
+ephemeral hosting or aggregate across servers.
+
+### Live benchmarks
+
 From `api/`, run each configured provider separately.
 
 ```sh

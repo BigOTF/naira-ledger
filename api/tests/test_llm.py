@@ -15,9 +15,13 @@ def test_provider(monkeypatch, provider, client):
         "```sql\nSELECT * FROM transactions\n```"
     )
     monkeypatch.setattr(llm, client, stub)
+    tokens = []
+    stub.return_value.invoke.return_value.usage_metadata = {"total_tokens": 123}
     assert (
-        llm.generate_sql("question", provider=provider) == "SELECT * FROM transactions"
+        llm.generate_sql("question", provider=provider, observe=tokens.append)
+        == "SELECT * FROM transactions"
     )
+    assert tokens == [123]
     assert stub.call_args.kwargs["model"] == llm.model_name(provider)
     assert stub.call_args.kwargs["max_tokens"] == 256
     stub.return_value.invoke.side_effect = RuntimeError("secret")
