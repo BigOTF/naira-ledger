@@ -271,9 +271,12 @@ fee narrations. Preserve original narrations for review.
 - [x] 27. **Advanced activity flags.** Update api/app/services/flags.py, constants/limits.py and tests/services/test_flags.py for rapid transfers, overnight activity and large first-seen recipients via find_flags(rows). Skip midnight placeholders. Test thresholds, order and dismiss/restore in web/components/review.tsx and review.test.tsx.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 28. **PDF and Excel reports.** Add api/app/services/reports.py report(rows, kind) -> bytes and GET /report in routes/statements.py. Update uv dependencies and web/lib/statements.ts, components/upload.tsx. Verify exports, exact amounts, monthly totals, flags and formula safety in api/tests/routes/test_statements.py.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9 and 11–27. Step 10 has offline checks and live Gemini results.
+- **Done** — Steps 0–9 and 11–28. Step 10 has offline checks and live Gemini results.
 - **In progress** — None.
 - **Up next** — Complete step 10 with the Groq key and record its live results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -282,6 +285,8 @@ fee narrations. Preserve original narrations for review.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-17 — Step 28 completed pdf and excel reports. Both suites and linters passed.
 
 - 2026-12-17 — Step 27 completed advanced activity flags. Both suites and linters passed.
 
@@ -336,6 +341,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Generate exports in memory and use text for exact Excel money and untrusted narration cells.
 
 - Treat activity patterns as review prompts. Keep dismissals local to the open view.
 

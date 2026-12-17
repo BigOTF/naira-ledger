@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { ArrowRight, ArrowUpFromLine, FileCheck2, FileText, LockKeyhole, ShieldCheck, LoaderCircle, Play } from "lucide-react";
 import Folder from "./folder";
 import {sampleStatement} from "../lib/demo";
+import {downloadReport} from "../lib/statements";
 import Review from "./review";
 import Chat from "./chat";
 import { PdfPasswordError, privacy, uploadStatement, type Receipt } from "../lib/statements";
@@ -78,6 +79,15 @@ export default function Upload({initial}:{initial?:Receipt & {first:string;last:
         <button className="secondary" onClick={() => { setReceipt(null); setFile(null); }}>
           <ArrowUpFromLine/>Upload another statement
         </button>
+      </div>
+      <div className="toolbar" style={{justifyContent:"flex-start",gap:10}}>
+        {(["pdf","xlsx"] as const).map(kind=><button disabled={busy} key={kind} onClick={async()=>{
+          setError("");setBusy(true);
+          try{await downloadReport(receipt.statement_id,kind);}
+          catch{setError("Could not download this report. Please try again.");}
+          finally{setBusy(false);}
+        }}>{kind==="pdf"?"Download PDF summary":"Export Excel workbook"}</button>)}
+        {error&&<p role="alert">{error}</p>}
       </div>
       <details className="surface">
         <summary>Privacy &amp; deletion</summary>

@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel
 
 from app.constants.limits import MAX_FILE_BYTES
@@ -13,6 +13,7 @@ from app.services.chat_memory import forget
 from app.services.flags import find_flags
 from app.services.ingest import parse_csv
 from app.services.pdf import PasswordRequired, parse_pdf
+from app.services.reports import report
 
 router = APIRouter()
 
@@ -45,7 +46,9 @@ class Correction(BaseModel):
 def correct(change: Correction, store: Store):
     if change.category not in CATEGORIES:
         raise HTTPException(422, "Unknown category")
-    if not store.set_category(change.statement_id, change.transaction_id, change.category):
+    if not store.set_category(
+        change.statement_id, change.transaction_id, change.category
+    ):
         raise HTTPException(404, "Transaction not found")
     return {"category": change.category}
 
@@ -83,6 +86,20 @@ def transactions(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> Page:
     return Page(items=rows[offset : offset + limit], total=len(rows))
+
+
+@router.get("/report")
+def download(rows: Rows, kind: Literal["pdf", "xlsx"]) -> Response:
+    return Response(
+        report(rows, kind),
+        media_type="application/pdf"
+        if kind == "pdf"
+        else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'attachment; filename="statement.{kind}"',
+        },
+    )
 
 
 @router.get("/flags")

@@ -20,13 +20,36 @@ def client(tmp_path):
         del app.dependency_overrides[get_store]
 
 
+def test_reports(client):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from pypdf import PdfReader
+
+    params = _upload(client, "signed")
+    result = client.get("/report", params=dict(params, kind="pdf"))
+    assert result.headers["cache-control"] == "no-store"
+    text = PdfReader(BytesIO(result.content)).pages[0].extract_text()
+    assert "2025-10" in text and "Transport    3,000.00" in text and "#3" in text
+    data = b"Date,Description,Amount\n01/10/2025,=1+1,-90071992547409.93"
+    receipt = client.post("/upload", files={"file": ("test.csv", data)}).json()
+    result = client.get("/report", params=dict(receipt, kind="xlsx"))
+    with ZipFile(BytesIO(result.content)) as book:
+        assert b"<f>" not in book.read("xl/worksheets/sheet1.xml")
+        shared = book.read("xl/sharedStrings.xml")
+        assert b"=1+1" in shared and b"9007199254740993" in shared
+        assert b"Flags" in book.read("xl/workbook.xml")
+
+
 def test_delete_and_expire(client, tmp_path):
     first, second = _upload(client, "signed"), _upload(client, "signed")
     change = dict(first, action="delete")
     assert client.post("/privacy", json=change).status_code == 200
     assert client.post("/privacy", json=change).status_code == 404
     assert client.get("/transactions", params=first).status_code == 404
-    assert client.post("/privacy", json=dict(second, action="schedule", days=1)).is_success
+    assert client.post(
+        "/privacy", json=dict(second, action="schedule", days=1)
+    ).is_success
     assert client.get("/transactions", params=second).is_success
     next(tmp_path.glob("*.expires")).write_text("0")
     assert client.get("/transactions", params=second).status_code == 404
@@ -40,9 +63,14 @@ def test_correct_category(client):
     first, second = _upload(client, "signed"), _upload(client, "signed")
     change = dict(first, transaction_id=1, category="rent")
     assert client.post("/category", json=change).status_code == 200
-    assert client.post("/category", json=dict(change, category="oops")).status_code == 422
+    assert (
+        client.post("/category", json=dict(change, category="oops")).status_code == 422
+    )
     for params, expected in [(first, "rent"), (second, "transfer")]:
-        assert client.get("/transactions", params=params).json()["items"][0]["category"] == expected
+        assert (
+            client.get("/transactions", params=params).json()["items"][0]["category"]
+            == expected
+        )
 
 
 def _upload(client, name):

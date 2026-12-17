@@ -55,6 +55,16 @@ export async function privacy(statement_id:string,action:"delete"|"schedule",day
   if(!response.ok) throw new Error("Privacy update failed");
 }
 
+export async function downloadReport(id:string,kind:"pdf"|"xlsx"){
+  const response=await authorized(api+"/report?statement_id="+encodeURIComponent(id)+"&kind="+kind);
+  if(!response.ok) throw new Error("Report unavailable");
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(await response.blob());
+  link.download="statement-"+id.slice(0,6)+"."+kind;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+
 export class PdfPasswordError extends Error {}
 
 export async function uploadStatement(file: File, password?: string): Promise<Receipt> {
