@@ -84,6 +84,20 @@ def copy_database(source: sa.Engine, target: sa.Engine) -> int:
     return total
 
 
+def preflight():
+    target = sa.create_engine(
+        destination(os.environ["NEON_DATABASE_URL"]), hide_parameters=True
+    )
+    try:
+        with target.connect() as conn:
+            if sa.inspect(conn).get_table_names(schema="public"):
+                raise ValueError("Destination must be empty")
+            conn.execute(sa.text("CREATE TABLE public.ledger_check (id integer)"))
+            conn.rollback()
+    finally:
+        target.dispose()
+
+
 def main():
     target = sa.create_engine(
         destination(os.environ["NEON_DATABASE_URL"]), hide_parameters=True

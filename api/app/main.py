@@ -27,6 +27,12 @@ if os.getenv("LEDGER_PRODUCTION") == "1" and (
 ):
     raise RuntimeError("Production requires PostgreSQL and an HTTPS WEB_ORIGIN")
 app.state.origin = origin
+app.state.maintenance = False
+if os.getenv("LEDGER_PRODUCTION") == "1" and os.getenv("NEON_DATABASE_URL"):
+    from app.db.neon import preflight
+
+    preflight()
+    app.state.maintenance = True
 
 
 @app.exception_handler(RequestValidationError)
@@ -38,6 +44,14 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 @app.middleware("http")
 async def protect(request: Request, call_next):
+    if app.state.maintenance:
+        if request.url.path == "/health":
+            return JSONResponse({"status": "maintenance"})
+        return JSONResponse(
+            {"detail": "Naira Ledger is upgrading storage. Please try again shortly."},
+            status_code=503,
+            headers={"Retry-After": "120", "Cache-Control": "no-store"},
+        )
     source = request.headers.get("origin")
     if request.method not in {"GET", "HEAD", "OPTIONS"} and (
         (source is not None and source != app.state.origin)

@@ -314,11 +314,12 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 - [x] 30M. **Neon migration tooling.** Add api/app/db/neon.py with copy_database(source, target) for an empty direct TLS destination, verifying schema, ordered rows and encrypted snapshots before commit. Test rollback, nonempty targets and exact copies in api/tests/db/test_neon.py. Run uv run --with pgserver pytest tests/db, uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/.
 
 - [ ] 30N. **Live Neon cutover.** Pause writes on Render, migrate internally, verify the live service and preserve the old database and statement key. Update Dockerfile, render.yaml and README for external PostgreSQL.
+  - Stage a temporary maintenance response in api/app/main.py only after app/db/neon.py preflight verifies direct TLS and empty public schema. Check /health and HTTP 503 in tests/routes/test_cutover.py. Deploy the transfer once, then remove the transition code and prefer the verified Neon URL at startup. Avoid copying twice on restart. Run uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/, and verify a synthetic guest upload and deletion on the live site.
 
 ## Status
 
 - **Done** — Steps 0–9, 11–29 and 30A–30M. Step 10 has offline checks and historical Gemini results.
-- **In progress** — None.
+- **In progress** — Step 30N.
 - **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
