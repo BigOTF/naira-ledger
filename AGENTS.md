@@ -293,10 +293,13 @@ fee narrations. Preserve original narrations for review.
 - [x] 30D. **Docker and continuous integration.** Add Dockerfile, Compose, .dockerignore, .github workflows, Dependabot, web/next.config.ts static build and same-origin client. Mount exported files after API routes in api/app/main.py. Test route precedence and API origin in tests/routes/test_bundle.py and run npm run build with LEDGER_EXPORT=1. Keep private files out of image.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [ ] 30E. **Free Render deployment.** Add render.yaml, adapt api/app/main.py and db/vault.py to the Render origin and generated key. Add built-in query templates for key-free demos in routes/questions.py, web/components/chat.tsx and upload.tsx. Test guarded answers and key parsing in api/tests/routes, validate blueprint, deploy and check /health.
+  Run uv run pytest and uv run ruff check . in api/, then npm test, npm run lint and npm run build in web/ with LEDGER_EXPORT=1 and NEXT_PUBLIC_BUNDLED=1.
+
 ## Status
 
 - **Done** — Steps 0–9, 11–29 and 30A–30D. Step 10 has offline checks and historical Gemini results.
-- **In progress** — None.
+- **In progress** — Step 30E.
 - **Up next** — Deploy to Render and verify the public demo. Step 10 still needs live Groq results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).

@@ -99,6 +99,19 @@ flowchart LR
   restricted functions, a work budget and a 1,000-row limit. The chat displays up
   to ten rows. A valid query can still answer the wrong question.
 
+## Render demo
+
+The Blueprint creates one Free web service and one Free PostgreSQL database.
+The free database expires after 30 days. Use synthetic data only. The generated
+STATEMENT_KEY is base64. Leave this key, DATABASE_URL and production settings
+unchanged when updating AI credentials. Render supplies RENDER_EXTERNAL_URL.
+For a custom domain set WEB_ORIGIN to the exact HTTPS origin.
+
+With LEDGER_DEMO=1 the four suggested questions run guarded queries locally.
+For free-form chat set LLM_PROVIDER to groq or google and add GROQ_API_KEY or
+GOOGLE_API_KEY to the web service environment. Save and deploy. Do not commit
+credentials, upload a complete local environment file or expose keys to Next.js.
+
 ## Single-service container
 
 For local Docker Compose, set POSTGRES_PASSWORD to a random hex value and

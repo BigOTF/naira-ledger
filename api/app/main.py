@@ -11,7 +11,12 @@ from app.db.vault import cipher
 from app.routes import accounts, health, questions, statements
 
 app = FastAPI()
-origin = os.getenv("WEB_ORIGIN", "http://localhost:3000")
+origin = (
+    os.getenv("WEB_ORIGIN")
+    or os.getenv("RENDER_EXTERNAL_URL")
+    or "http://localhost:3000"
+)
+origin = origin.rstrip("/")
 if os.getenv("DATABASE_URL"):
     cipher()
 if os.getenv("LEDGER_PRODUCTION") == "1" and (

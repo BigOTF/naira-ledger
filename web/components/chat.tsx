@@ -82,7 +82,7 @@ function Conversation({id}: {id: string}) {
         <h2 id="chat-title"><Sparkles/>Ask your statement</h2>
         <button aria-label="Close chat" onClick={() => dialog.current?.close()}><X/></button>
       </div>
-    {!turns.length && !pending && <div className="suggestions">
+    {(!turns.length || process.env.NEXT_PUBLIC_BUNDLED==="1") && !pending && <div className="suggestions">
       {["How much did I spend on transport?", "What was my largest debit?", "How much did I pay in fees?", "Chart my spending by category"].map(q =>
         <button type="button" key={q} onClick={() => {setDraft(q); setError(""); input.current?.focus();}}>{q}<ArrowUpRight/></button>)}
     </div>}

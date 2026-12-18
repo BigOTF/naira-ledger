@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: naira-ledger
+    runtime: docker
+    plan: free
+    region: ohio
+    branch: main
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: naira-ledger-db
+          property: connectionString
+      - key: STATEMENT_KEY
+        generateValue: true
+      - key: LEDGER_PRODUCTION
+        value: "1"
+      - key: LEDGER_DEMO
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+databases:
+  - name: naira-ledger-db
+    plan: free
+    region: ohio
+    ipAllowList: []

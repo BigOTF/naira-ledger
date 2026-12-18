@@ -1,5 +1,6 @@
 """Owner-scoped encrypted statement snapshots. No generated SQL reaches PostgreSQL."""
 
+import base64
 import os
 import sqlite3
 from contextlib import closing
@@ -16,9 +17,14 @@ from app.services.categorise import categorise
 
 
 def cipher():
-    key = bytes.fromhex(os.environ["STATEMENT_KEY"])
+    secret = os.environ["STATEMENT_KEY"]
+    key = (
+        bytes.fromhex(secret)
+        if len(secret) == 64
+        else base64.b64decode(secret, validate=True)
+    )
     if len(key) != 32:
-        raise ValueError("STATEMENT_KEY requires 32 bytes in hex")
+        raise ValueError("STATEMENT_KEY requires 32 bytes encoded as hex or base64")
     return AESGCM(key)
 
 

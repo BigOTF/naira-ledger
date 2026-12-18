@@ -11,6 +11,35 @@ from app.routes.dependencies import get_store
 from app.services.chat_memory import DailyBudget, session_for
 
 
+def test_render_demo(client, monkeypatch):
+    monkeypatch.setenv("LEDGER_DEMO", "1")
+    monkeypatch.setattr(
+        llm, "generate_sql", lambda *_: pytest.fail("Unexpected model call")
+    )
+    payload = _request(client)
+    assert client.post("/ask", json=payload).status_code == 422
+    for question in questions._PRESETS:
+        result = client.post("/ask", json=dict(payload, question=question))
+        assert result.json()["status"] == "answered"
+    monkeypatch.setenv("GROQ_API_KEY", "dummy")
+    monkeypatch.setattr(
+        llm, "generate_sql", lambda _: "SELECT COUNT(*) FROM transactions"
+    )
+    assert client.post("/ask", json=payload).json()["status"] == "answered"
+
+
+def test_render_key(monkeypatch):
+    import base64
+
+    from app.db.vault import cipher
+
+    key = bytes(range(32))
+    monkeypatch.setenv("STATEMENT_KEY", base64.b64encode(key).decode())
+    data = cipher().encrypt(bytes(12), b"sample", None)
+    monkeypatch.setenv("STATEMENT_KEY", key.hex())
+    assert cipher().decrypt(bytes(12), data, None) == b"sample"
+
+
 def test_grouped_chart():
     from app.services.questions import _chart, _weekly
 

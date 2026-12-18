@@ -105,6 +105,7 @@ export default function Upload({initial}:{initial?:Receipt & {first:string;last:
   }
 
   return <section className="landing">
+    {process.env.NEXT_PUBLIC_BUNDLED==="1" && <p className="note">Temporary demo · Use the sample or synthetic data only. Saved data may expire.</p>}
     <h1>Your money, <em>in focus.</em></h1>
     <p className="intro">See where your money goes, spot unusual payments<br className="wide"/> and ask questions about your bank statement.</p>
     <form className="upload" onSubmit={event => {event.preventDefault(); if(file) submit(file);}}>
