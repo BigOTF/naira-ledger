@@ -101,6 +101,13 @@ flowchart LR
 
 ## Render demo
 
+[Open Naira Ledger](https://naira-ledger-i3cj.onrender.com) and choose **Try a sample statement**.
+Free hosting can take a minute to wake up. The current database expires January 17,
+2027. The private developer dashboard is excluded from the deployed site.
+For the opt-in public smoke test, run
+`npm exec -- playwright test --config=playwright.live.config.ts` in `web/`.
+It creates fresh guest sessions and removes the synthetic statements it imports.
+
 The Blueprint creates one Free web service and one Free PostgreSQL database.
 The free database expires after 30 days. Use synthetic data only. The generated
 STATEMENT_KEY is base64. Leave this key, DATABASE_URL and production settings

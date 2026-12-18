@@ -296,17 +296,22 @@ fee narrations. Preserve original narrations for review.
 - [x] 30E. **Free Render deployment.** Add render.yaml, adapt api/app/main.py and db/vault.py to the Render origin and generated key. Add built-in query templates for key-free demos in routes/questions.py, web/components/chat.tsx and upload.tsx. Test guarded answers and key parsing in api/tests/routes, validate blueprint, deploy and check /health.
   Run uv run pytest and uv run ruff check . in api/, then npm test, npm run lint and npm run build in web/ with LEDGER_EXPORT=1 and NEXT_PUBLIC_BUNDLED=1.
 
+- [x] 30F. **Live site verification.** Add web/playwright.live.config.ts and web/live/demo.spec.ts. Test demo upload, exact answers, chart, report downloads and removal of only the new synthetic statements on desktop and mobile. Run npm exec -- playwright test --config=playwright.live.config.ts in web/. Document live URL and limits in README.
+  Run uv run pytest and uv run ruff check . in api/, then npm test, npm run lint and npm run build in web/ with LEDGER_EXPORT=1 and NEXT_PUBLIC_BUNDLED=1.
+
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30E. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30F. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
-- **Up next** — Verify the deployed site on desktop and mobile. Leave model credentials to the owner.
+- **Up next** — Owner adds provider keys in Render. Free database expires 2027-01-17. Step 10 Groq evaluation remains unmeasured.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — Step 30F verified the live guest demo at 1280 and 390 pixels with PDF and Excel downloads and cleanup. Both suites, lint and export passed.
 
 - 2026-12-18 — Step 30E deployed e14a4fa on Render. All required local checks and GitHub CI passed. Public /health returned ok.
 
@@ -377,6 +382,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep live smoke tests separate from ordinary CI. Wait for the session request before exercising the exported app.
 
 - Run one free web service and one private-network Free PostgreSQL database. Use no local secrets.
 
