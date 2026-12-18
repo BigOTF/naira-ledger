@@ -307,9 +307,11 @@ fee narrations. Preserve original narrations for review.
 
 For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` and `npm run lint` in web/.
 
+- [x] 30K. **Guide scrolling.** In web/app/page.tsx and globals.css bind useScroll to the guide body, keep the heading visible and respect reduced motion. Verify keyboard scrolling and progress on short screens in web/e2e/statement.spec.ts. Run npm run build and npm run test:e2e in web/ along with both suites and linters.
+
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30J. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30K. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
 - **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -318,6 +320,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — 30K added guide scroll progress. Both suites, lint, build and four browser checks passed.
 
 - 2026-12-18 — 30J Add a password-protected owner dashboard and daily provider metrics. Both suites and linters passed.
 
@@ -398,6 +402,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Keep native keyboard and touch scrolling in the guide and hide the animated progress bar for reduced motion.
 
 - Keep owner access independent of customer accounts and store only aggregate operational data.
 

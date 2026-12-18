@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef,useState } from "react";
+import { motion, useReducedMotion, useScroll } from "framer-motion";
 import Combined from "../components/combined";
 import Account from "../components/account";
 import type {Saved} from "../lib/statements";
@@ -21,6 +22,14 @@ function Banknote() {
 export default function Home() {
   const [view,setView]=useState<{key:number;item?:Saved;ids?:string[]}>({key:0});
   const guide = useRef<HTMLDialogElement>(null);
+  const guideBody = useRef<HTMLElement>(null);
+  const {scrollYProgress} = useScroll({container:guideBody});
+  const reducedMotion = useReducedMotion();
+
+  function openGuide(){
+    guide.current?.showModal();
+    guideBody.current?.scrollTo(0,0);
+  }
   return (
     <>
       <header>
@@ -32,7 +41,7 @@ export default function Home() {
           Naira Ledger
         </div>
         <div className="nav">
-          <button className="help" onClick={() => guide.current?.showModal()}><CircleHelp/>How it works</button>
+          <button className="help" onClick={openGuide}><CircleHelp/>How it works</button>
           <Account open={item=>setView(old=>({key:old.key+1,item}))} compare={ids=>setView(old=>({key:old.key+1,ids}))}/>
         </div>
       </header>
@@ -40,14 +49,17 @@ export default function Home() {
         <Banknote/>
         {view.ids ? <Combined key={view.key} ids={view.ids} close={()=>setView({key:view.key+1})}/> : <Upload key={view.key} initial={view.item}/>}
       </main>
-      <dialog ref={guide} aria-labelledby="guide-title">
+      <dialog className="guide" ref={guide} aria-labelledby="guide-title">
         <button className="close" aria-label="Close guide" onClick={() => guide.current?.close()}><X/></button>
         <h2 id="guide-title">How it works</h2>
+        {!reducedMotion && <motion.span aria-hidden="true" className="guide-progress" style={{scaleX:scrollYProgress}}/>}
+        <section className="guide-body" ref={guideBody} tabIndex={0} aria-label="Statement guide">
         <div><UserRound/><p><b>Sign in to save and compare</b>Sign up or sign in before uploading to reopen statements on another device and compare months in History. For a one-time review, continue as a guest.</p></div>
         <div><FileUp/><p><b>Choose a bank statement</b>Use a CSV or a PDF with selectable text and column headings on each page. For a locked file, enter the opening password when prompted.</p></div>
         <div><ChartPie/><p><b>Review your transactions</b>Check totals against your statement. Flagged payments are suggestions for review, not proof of fraud.</p></div>
         <div><MessagesSquare/><p><b>Ask a question</b>Questions go to the configured AI provider. Leave out sensitive details and verify the answer against the table.</p></div>
         <small>Guest history is only accessible in this tab. Signing in won’t move guest uploads into your account. Delete a statement or set an expiry to control how long it’s stored.</small>
+        </section>
       </dialog>
     </>
   );

@@ -47,6 +47,32 @@ test("account history survives logout and honours deletion",async({page})=>{
   await expect(dialog).toContainText("No statements here yet.");
 });
 
+test("guide tracks keyboard scrolling and respects reduced motion",async({page})=>{
+  await page.setViewportSize({width:390,height:540});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/");
+  const open=page.getByRole("button",{name:"How it works"});
+  await open.click();
+  const body=page.getByRole("region",{name:"Statement guide"});
+  const progress=page.locator(".guide-progress");
+  const width=()=>progress.evaluate(el=>el.getBoundingClientRect().width);
+  await expect.poll(width).toBe(0);
+  await body.focus();
+  await page.keyboard.press("End");
+  await expect.poll(width).toBeGreaterThan(300);
+  await expect(page.getByRole("button",{name:"Close guide"})).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect.poll(width).toBe(0);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.reload();
+  await open.click();
+  await expect(progress).toHaveCount(0);
+  await body.focus();
+  await page.keyboard.press("End");
+  await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+});
+
 for (const width of [1280,390]) {
   test("upload, review, ask and switch at " + width, async ({page}) => {
     await page.setViewportSize({width,height:900});
