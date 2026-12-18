@@ -4,7 +4,7 @@ import { useRef,useState } from "react";
 import Combined from "../components/combined";
 import Account from "../components/account";
 import type {Saved} from "../lib/statements";
-import { CircleHelp, X, FileUp, ChartPie, MessagesSquare } from "lucide-react";
+import { CircleHelp, X, FileUp, ChartPie, MessagesSquare, UserRound } from "lucide-react";
 import Upload from "../components/upload";
 
 function Banknote() {
@@ -43,10 +43,11 @@ export default function Home() {
       <dialog ref={guide} aria-labelledby="guide-title">
         <button className="close" aria-label="Close guide" onClick={() => guide.current?.close()}><X/></button>
         <h2 id="guide-title">How it works</h2>
+        <div><UserRound/><p><b>Sign in to save and compare</b>Sign up or sign in before uploading to reopen statements on another device and compare months in History. For a one-time review, continue as a guest.</p></div>
         <div><FileUp/><p><b>Choose a bank statement</b>Use a CSV or a PDF with selectable text and column headings on each page. For a locked file, enter the opening password when prompted.</p></div>
         <div><ChartPie/><p><b>Review your transactions</b>Check totals against your statement. Flagged payments are suggestions for review, not proof of fraud.</p></div>
         <div><MessagesSquare/><p><b>Ask a question</b>Questions go to the configured AI provider. Leave out sensitive details and verify the answer against the table.</p></div>
-        <small>The API stores imported transactions in a local database. Changing statements clears the view but leaves the database on disk.</small>
+        <small>Guest history is only accessible in this tab. Signing in won’t move guest uploads into your account. Delete a statement or set an expiry to control how long it’s stored.</small>
       </dialog>
     </>
   );

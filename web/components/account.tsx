@@ -91,7 +91,7 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
       {history && name && <Recovery key={name} signedIn onVerified={()=>setCode("")}/>}
       {history ? (name && <button disabled={busy} className="secondary" onClick={logout}>Sign out</button>) :
         <>
-          <p>Sign in before uploading to keep statements across visits. Guest uploads stay separate in this tab.</p>
+          {!reset&&<p>{register?"Create an account":"Sign in"} before uploading to save statements, reopen them on any device and compare months in History. Guest uploads stay separate in this tab.</p>}
           {reset&&<Recovery signedIn={false} onVerified={()=>{}}/>}
           <form key={reset?"reset":register?"register":"login"} onSubmit={submit}>
             <label>Username<input name="username" required pattern="[a-zA-Z0-9_\-]{3,32}" autoComplete="username"

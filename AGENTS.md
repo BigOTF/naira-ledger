@@ -302,14 +302,14 @@ fee narrations. Preserve original narrations for review.
 - [x] 30G. **Password length and recovery guidance.** Update Credentials.password (SecretStr, 10–128 characters) in api/app/routes/accounts.py and the shared form in web/components/account.tsx. Explain single-use reset. Test 9/10 boundaries across register, login and reset in api/tests/routes/test_accounts.py. In api/ run uv run pytest, uv run ruff check . and uv run python -m evaluation.dashboard. In web/ run npm test and npm run lint.
 
 - [x] 30H. **Email recovery.** Add db/engine.py tables and migration 002, db/accounts.py reset checks, routes/recovery.py and services/mail.py. Bind a verified address using a signed-in session, current password and expiring challenge. POST username to request a single-use reset. Test expiry, invalidation and generic responses in tests/routes/test_email.py. Integrate web/components/account.tsx and recovery.tsx, document configuration.
-- [ ] 30I. **Account guidance.** Explain guest isolation and saved history in web/app/page.tsx and components/account.tsx. Verify guide content in web/e2e/statement.spec.ts with npm run test:e2e.
+- [x] 30I. **Account guidance.** Explain guest isolation and saved history in web/app/page.tsx and components/account.tsx. Verify guide content in web/e2e/statement.spec.ts with npm run test:e2e.
 - [ ] 30J. **Private dashboard.** Add migration 003 and daily aggregate counters in db/engine.py, services/metrics.py, main.py and routes/questions.py. Render GET /admin behind separate password authentication in routes/admin.py. Test access, counts, missing usage and privacy in tests/routes/test_admin.py. Document settings.
 
 For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` and `npm run lint` in web/.
 
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30H. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30I. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
 - **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -318,6 +318,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — 30I Explain saved history and guest access before upload. Both suites and linters passed.
 
 - 2026-12-18 — 30H Add verified email recovery with expiring single-use codes. Both suites and linters passed.
 
@@ -394,6 +396,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Explain guest separation before upload because signing in does not transfer earlier uploads.
 
 - Replace recovery keys only after mailbox verification so existing accounts retain access.
 

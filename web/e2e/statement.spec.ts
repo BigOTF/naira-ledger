@@ -59,6 +59,8 @@ for (const width of [1280,390]) {
     await page.screenshot({path:`test-results/landing-${width}.png`,fullPage:true});
     await page.getByRole("button",{name:"How it works"}).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog")).toContainText("Sign in to save and compare");
+    await expect(page.getByRole("dialog")).toContainText("Signing in won’t move guest uploads");
     await page.keyboard.press("Escape");
     await page.getByRole("button",{name:"Try a sample statement"}).click();
     await expect(page.locator("tbody tr")).toHaveCount(12);
