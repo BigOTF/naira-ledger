@@ -293,20 +293,22 @@ fee narrations. Preserve original narrations for review.
 - [x] 30D. **Docker and continuous integration.** Add Dockerfile, Compose, .dockerignore, .github workflows, Dependabot, web/next.config.ts static build and same-origin client. Mount exported files after API routes in api/app/main.py. Test route precedence and API origin in tests/routes/test_bundle.py and run npm run build with LEDGER_EXPORT=1. Keep private files out of image.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
-- [ ] 30E. **Free Render deployment.** Add render.yaml, adapt api/app/main.py and db/vault.py to the Render origin and generated key. Add built-in query templates for key-free demos in routes/questions.py, web/components/chat.tsx and upload.tsx. Test guarded answers and key parsing in api/tests/routes, validate blueprint, deploy and check /health.
+- [x] 30E. **Free Render deployment.** Add render.yaml, adapt api/app/main.py and db/vault.py to the Render origin and generated key. Add built-in query templates for key-free demos in routes/questions.py, web/components/chat.tsx and upload.tsx. Test guarded answers and key parsing in api/tests/routes, validate blueprint, deploy and check /health.
   Run uv run pytest and uv run ruff check . in api/, then npm test, npm run lint and npm run build in web/ with LEDGER_EXPORT=1 and NEXT_PUBLIC_BUNDLED=1.
 
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30D. Step 10 has offline checks and historical Gemini results.
-- **In progress** — Step 30E.
-- **Up next** — Deploy to Render and verify the public demo. Step 10 still needs live Groq results.
+- **Done** — Steps 0–9, 11–29 and 30A–30E. Step 10 has offline checks and historical Gemini results.
+- **In progress** — None.
+- **Up next** — Verify the deployed site on desktop and mobile. Leave model credentials to the owner.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — Step 30E deployed e14a4fa on Render. All required local checks and GitHub CI passed. Public /health returned ok.
 
 - 2026-12-18 — Step 30D added container and CI configuration. API, web, lint and static build checks passed locally. Docker verification runs in CI.
 
@@ -375,6 +377,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Run one free web service and one private-network Free PostgreSQL database. Use no local secrets.
 
 - Serve the Next.js export and FastAPI together for same-origin requests and session cookies.
 
