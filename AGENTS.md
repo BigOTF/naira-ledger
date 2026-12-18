@@ -309,9 +309,11 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 
 - [x] 30K. **Guide scrolling.** In web/app/page.tsx and globals.css bind useScroll to the guide body, keep the heading visible and respect reduced motion. Verify keyboard scrolling and progress on short screens in web/e2e/statement.spec.ts. Run npm run build and npm run test:e2e in web/ along with both suites and linters.
 
+- [x] 30L. **Guide dismissal.** In web/app/page.tsx close the guide on clicks beyond its bounds. Test inside padding, backdrop, focus restoration and close button in web/e2e/statement.spec.ts. Run uv run pytest and uv run ruff check . in api/, npm test, npm run lint, npm run build and npm run test:e2e in web/.
+
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30K. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30L. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
 - **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -320,6 +322,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — 30L enabled outside-click guide dismissal. Both suites, lint, build and four browser checks passed.
 
 - 2026-12-18 — 30K added guide scroll progress. Both suites, lint, build and four browser checks passed.
 

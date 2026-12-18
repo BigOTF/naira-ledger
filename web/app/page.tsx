@@ -49,7 +49,14 @@ export default function Home() {
         <Banknote/>
         {view.ids ? <Combined key={view.key} ids={view.ids} close={()=>setView({key:view.key+1})}/> : <Upload key={view.key} initial={view.item}/>}
       </main>
-      <dialog className="guide" ref={guide} aria-labelledby="guide-title">
+      <dialog className="guide" ref={guide} aria-labelledby="guide-title"
+        onClick={event=>{
+          const dialog=event.currentTarget;
+          if(event.target!==dialog) return;
+          const {left,right,top,bottom}=dialog.getBoundingClientRect();
+          const {clientX:x,clientY:y}=event;
+          if(x<left || x>=right || y<top || y>=bottom) dialog.close();
+        }}>
         <button className="close" aria-label="Close guide" onClick={() => guide.current?.close()}><X/></button>
         <h2 id="guide-title">How it works</h2>
         {!reducedMotion && <motion.span aria-hidden="true" className="guide-progress" style={{scaleX:scrollYProgress}}/>}

@@ -87,7 +87,16 @@ for (const width of [1280,390]) {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("dialog")).toContainText("Sign in to save and compare");
     await expect(page.getByRole("dialog")).toContainText("Signing in won’t move guest uploads");
-    await page.keyboard.press("Escape");
+    const guide=page.getByRole("dialog",{name:"How it works"});
+    await guide.click({position:{x:12,y:40}});
+    await expect(guide).toBeVisible();
+    await page.mouse.click(4,450);
+    await expect(guide).toBeHidden();
+    const help=page.getByRole("button",{name:"How it works"});
+    await expect(help).toBeFocused();
+    await help.click();
+    await page.getByRole("button",{name:"Close guide"}).click();
+    await expect(guide).toBeHidden();
     await page.getByRole("button",{name:"Try a sample statement"}).click();
     await expect(page.locator("tbody tr")).toHaveCount(12);
     await expect(page.getByRole("button",{name:"Sign up",exact:true})).toBeVisible();
