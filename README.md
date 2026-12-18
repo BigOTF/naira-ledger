@@ -223,6 +223,21 @@ tracks usage separately and resets it at midnight UTC or on restart.
 
 ## Accuracy evaluation
 
+### Owner dashboard
+
+Set ADMIN_PASSWORD in the Render web service to a unique random password of at
+least 16 characters. Save and deploy, then open /admin on the site. Access is
+disabled (404) without this setting. Use the owner password separately from your
+customer login. Sign out when finished. Sessions expire after 15 minutes.
+Changing ADMIN_PASSWORD invalidates existing owner sessions.
+
+Production PostgreSQL records daily UTC totals from deployment onward. Choose
+today, 7 days or 30 days to review registrations, uploads, HTTP errors, chat
+outcomes and provider calls. Token totals cover reported usage only. Retry and
+fallback calls count separately. Presets and cache hits can answer without a
+provider. Live call success does not measure accuracy. Historical benchmark
+results and the private local report are separate from these counters.
+
 ### Private developer dashboard
 
 From `api/`, run `uv run python -m evaluation.dashboard` and open

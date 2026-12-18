@@ -42,6 +42,17 @@ mailboxes = sa.Table(
     sa.Column("reset_hash", sa.Text),
     sa.Column("reset_until", sa.BigInteger),
 )
+activity = sa.Table(
+    "activity",
+    metadata,
+    sa.Column("day", sa.Text, primary_key=True),
+    sa.Column("event", sa.Text, primary_key=True),
+    sa.Column("outcome", sa.Text, primary_key=True),
+    sa.Column("hits", sa.BigInteger, nullable=False),
+    sa.Column("elapsed", sa.BigInteger, nullable=False),
+    sa.Column("tokens", sa.BigInteger, nullable=False),
+    sa.Column("reported", sa.BigInteger, nullable=False),
+)
 limits = sa.Table(
     "auth_limits",
     metadata,

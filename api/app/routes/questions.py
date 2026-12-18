@@ -8,7 +8,7 @@ from app import llm
 from app.routes.dependencies import Store
 from app.schemas.questions import Answer, Question, Usage
 from app.services.chat_memory import BudgetExceeded, budget, session_for
-from app.services.metrics import record
+from app.services.metrics import count, record, tracking
 from app.services.questions import ask
 
 router = APIRouter()
@@ -44,6 +44,22 @@ def ask_question(request: Question, store: Store, http: Request) -> Answer:
     def call(prompt: str) -> str:
         usage.reserved += budget.reserve(client, prompt)
         usage.providers.append(provider)
+        if tracking():
+            begin = perf_counter()
+            reported = []
+            try:
+                sql = llm.generate_sql(
+                    prompt, provider=provider, observe=reported.append
+                )
+            except llm.ModelUnavailable:
+                count(
+                    provider if provider in ("google", "groq") else "unknown",
+                    "failed",
+                    begin,
+                )
+                raise
+            count(provider, "ok", begin, reported[0] if reported else None)
+            return sql
         if provider == primary:
             if os.getenv("LLM_PROVIDER") or provider == "groq":
                 return llm.generate_sql(prompt)
@@ -72,7 +88,9 @@ def ask_question(request: Question, store: Store, http: Request) -> Answer:
             if demo:
                 preset = _PRESETS.get(request.question.casefold())
                 if preset:
-                    return ask(store, request, lambda _: preset)
+                    result = ask(store, request, lambda _: preset)
+                    outcome = result.status
+                    return result
                 if not os.getenv(primary.upper() + "_API_KEY", "").strip():
                     raise HTTPException(
                         422,
@@ -100,6 +118,7 @@ def ask_question(request: Question, store: Store, http: Request) -> Answer:
         route = " → ".join(
             dict.fromkeys(p for p in usage.providers if p in {"google", "groq"})
         )
+        http.state.chat_outcome = outcome
         record(
             route or "local", outcome, started, usage.reserved, usage.cached, retries
         )

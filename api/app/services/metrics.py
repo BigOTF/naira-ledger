@@ -7,7 +7,45 @@ from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
 
+import sqlalchemy as sa
+
+from app.db.engine import postgres
+
 ROOT = Path(__file__).resolve().parents[2] / ".private-reports"
+
+
+def tracking():
+    return bool(
+        os.getenv("DATABASE_URL")
+        and (os.getenv("LEDGER_PRODUCTION") == "1" or os.getenv("ADMIN_PASSWORD"))
+    )
+
+
+def count(event, outcome, started, tokens=None):
+    if not tracking():
+        return
+    try:
+        with postgres().begin() as db:
+            db.execute(
+                sa.text("""
+                INSERT INTO activity(day,event,outcome,hits,elapsed,tokens,reported)
+                VALUES (:day,:event,:outcome,1,:elapsed,:tokens,:reported)
+                ON CONFLICT(day,event,outcome) DO UPDATE SET
+                    hits=activity.hits+1, elapsed=activity.elapsed+excluded.elapsed,
+                    tokens=activity.tokens+excluded.tokens, reported=activity.reported+excluded.reported
+            """),
+                {
+                    "day": datetime.now(UTC).date().isoformat(),
+                    "event": event,
+                    "outcome": outcome,
+                    "elapsed": round((perf_counter() - started) * 1000),
+                    "tokens": tokens or 0,
+                    "reported": int(tokens is not None),
+                },
+            )
+    except sa.exc.SQLAlchemyError:
+        # Monitoring must never block a successful upload or model response.
+        return
 
 
 def record(

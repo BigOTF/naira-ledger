@@ -1,4 +1,5 @@
 import os
+from time import perf_counter
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -6,9 +7,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from app.db.vault import cipher
-from app.routes import accounts, health, questions, recovery, statements
+from app.routes import accounts, admin, health, questions, recovery, statements
+from app.services.metrics import count, tracking
 
 app = FastAPI()
 origin = (
@@ -45,7 +48,27 @@ async def protect(request: Request, call_next):
         )
     ):
         return JSONResponse({"detail": "Invalid request origin"}, status_code=403)
-    response = await call_next(request)
+    started = perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+    finally:
+        if tracking():
+            event = {
+                "/upload": "upload",
+                "/account/register": "registration",
+                "/ask": "chat",
+            }.get(request.url.path)
+            if event and request.method == "POST":
+                outcome = (
+                    getattr(request.state, "chat_outcome", "ok")
+                    if status < 400
+                    else str(status)
+                )
+                await run_in_threadpool(count, event, outcome, started)
+            elif status >= 400 and not request.url.path.startswith("/admin"):
+                await run_in_threadpool(count, "other", str(status), started)
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -57,6 +80,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization", "X-Ledger"],
 )
+app.include_router(admin.router)
 app.include_router(recovery.router)
 app.include_router(accounts.router)
 app.include_router(health.router)
