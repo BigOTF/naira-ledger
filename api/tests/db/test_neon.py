@@ -9,16 +9,19 @@ from alembic.config import Config
 from cryptography.exceptions import InvalidTag
 
 from app.db.accounts import Accounts
-from app.db.engine import postgres
+from app.db.engine import database_url, postgres
 from app.db.neon import copy_database, destination
 from app.db.vault import Vault
 from app.services.ingest import parse_csv
 
 
-def test_direct_tls():
+def test_direct_tls(monkeypatch):
     url = (
         "postgresql://user:example@ep-test.region.aws.neon.tech/neondb?sslmode=require"
     )
+    monkeypatch.setenv("NEON_DATABASE_URL", url)
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert database_url() == destination(url)
     assert destination(url).query["sslmode"] == "verify-full"
     assert Path(destination(url).query["sslrootcert"]).is_file()
     for bad in [

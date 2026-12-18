@@ -71,7 +71,12 @@ vault = sa.Table(
 
 
 def database_url():
-    url = sa.make_url(os.environ["DATABASE_URL"])
+    value = os.environ["DATABASE_URL"]
+    if value and value == os.getenv("NEON_DATABASE_URL"):
+        from app.db.neon import destination
+
+        return destination(value)
+    url = sa.make_url(value)
     if url.get_backend_name() not in {"postgres", "postgresql"}:
         raise ValueError("DATABASE_URL must point to PostgreSQL")
     return url.set(drivername="postgresql+psycopg")
