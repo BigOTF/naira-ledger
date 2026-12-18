@@ -1,0 +1,41 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Backend
+        working-directory: api
+        run: |
+          uv sync --frozen
+          uv run pytest
+          uv run ruff check .
+      - name: Frontend
+        working-directory: web
+        env:
+          BROWSER_CHANNEL: chromium
+        run: |
+          npm ci
+          npm test
+          npm run lint
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Container smoke test
+        run: |
+          export POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          export STATEMENT_KEY=$(openssl rand -hex 32)
+          docker compose up --build --wait --wait-timeout 180
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/ | grep -q 'Naira Ledger'
+          docker compose down

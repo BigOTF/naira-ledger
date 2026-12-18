@@ -2,7 +2,7 @@ import { parse } from "lossless-json";
 
 export type Receipt = { statement_id: string; transaction_count: number };
 
-const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const api = process.env.NEXT_PUBLIC_BUNDLED==="1" ? "" : process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type Saved=Receipt & {first:string;last:string;expires:number|null};
 

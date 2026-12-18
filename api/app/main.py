@@ -5,6 +5,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.db.vault import cipher
 from app.routes import accounts, health, questions, statements
@@ -55,3 +56,11 @@ app.include_router(accounts.router)
 app.include_router(health.router)
 app.include_router(statements.router)
 app.include_router(questions.router)
+
+
+def mount_site(application: FastAPI, directory: str) -> None:
+    application.mount("/", StaticFiles(directory=directory, html=True), name="site")
+
+
+if site := os.getenv("LEDGER_SITE"):
+    mount_site(app, site)

@@ -99,6 +99,16 @@ flowchart LR
   restricted functions, a work budget and a 1,000-row limit. The chat displays up
   to ten rows. A valid query can still answer the wrong question.
 
+## Single-service container
+
+For local Docker Compose, set POSTGRES_PASSWORD to a random hex value and
+STATEMENT_KEY to a different, persistent 64-character random hex key in the
+shell. Run `docker compose up --build` from the root and open
+`http://localhost:8000`. Keep both secrets for subsequent starts. PostgreSQL
+uses a named volume. The container runs migrations on startup and serves the
+Next.js export and API together. GitHub Actions checks the application, browser
+flows and Compose health on pushes and pull requests.
+
 ## PostgreSQL setup
 
 Run from `api/` with a new private PostgreSQL database. Keep `DATABASE_URL`

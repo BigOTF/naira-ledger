@@ -290,17 +290,22 @@ fee narrations. Preserve original narrations for review.
 - [x] 30C. **Private AI evaluation and monitoring.** Update api/evaluation/run.py, add evaluation/dashboard.py, app/services/metrics.py, llm.py and questions route instrumentation. Render local HTML from synthetic evaluation history plus opt-in aggregate runtime counts. Test latency, usage, errors, escaping and privacy in tests/test_evaluation.py and tests/test_llm.py. Update README and .gitignore. Run uv run python -m evaluation.dashboard.
   Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
 
+- [x] 30D. **Docker and continuous integration.** Add Dockerfile, Compose, .dockerignore, .github workflows, Dependabot, web/next.config.ts static build and same-origin client. Mount exported files after API routes in api/app/main.py. Test route precedence and API origin in tests/routes/test_bundle.py and run npm run build with LEDGER_EXPORT=1. Keep private files out of image.
+  Run `uv run pytest` and `uv run ruff check .` in api/, then `npm test` and `npm run lint` in web/.
+
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30C. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30D. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
-- **Up next** — Configure Render access with the user before deployment work. Step 10 still needs live Groq results.
+- **Up next** — Deploy to Render and verify the public demo. Step 10 still needs live Groq results.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — Step 30D added container and CI configuration. API, web, lint and static build checks passed locally. Docker verification runs in CI.
 
 - 2026-12-17 — Step 30C completed private ai evaluation and monitoring. Both suites and linters passed.
 
@@ -367,6 +372,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Serve the Next.js export and FastAPI together for same-origin requests and session cookies.
 
 - Keep evaluation results in an offline HTML report. Runtime counters are opt-in and exclude customer content and identifiers.
 
