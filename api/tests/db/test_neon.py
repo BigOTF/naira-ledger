@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -19,6 +20,7 @@ def test_direct_tls():
         "postgresql://user:example@ep-test.region.aws.neon.tech/neondb?sslmode=require"
     )
     assert destination(url).query["sslmode"] == "verify-full"
+    assert Path(destination(url).query["sslrootcert"]).is_file()
     for bad in [
         url.replace("ep-test", "ep-test-pooler"),
         url.replace("neon.tech", "example.org"),

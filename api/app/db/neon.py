@@ -3,6 +3,7 @@
 import os
 from itertools import zip_longest
 
+import certifi
 import sqlalchemy as sa
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -24,7 +25,7 @@ def destination(value: str) -> sa.URL:
     ):
         raise ValueError("Provide a direct Neon PostgreSQL connection string")
     return url.set(drivername="postgresql+psycopg").update_query_dict(
-        {"sslmode": "verify-full", "sslrootcert": "system"}
+        {"sslmode": "verify-full", "sslrootcert": certifi.where()}
     )
 
 
