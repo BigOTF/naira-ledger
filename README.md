@@ -102,16 +102,20 @@ flowchart LR
 ## Render demo
 
 [Open Naira Ledger](https://naira-ledger-i3cj.onrender.com) and choose **Try a sample statement**.
-Free hosting can take a minute to wake up. The current database expires January 17,
-2027. The private developer dashboard is excluded from the deployed site.
+Free hosting can take a minute to wake up. Render hosts the application and
+Neon stores the PostgreSQL data. The local benchmark report stays private.
 For the opt-in public smoke test, run
 `npm exec -- playwright test --config=playwright.live.config.ts` in `web/`.
 It creates fresh guest sessions and removes the synthetic statements it imports.
 
-The Blueprint creates one Free web service and one Free PostgreSQL database.
-The free database expires after 30 days. Use synthetic data only. The generated
-STATEMENT_KEY is base64. Leave this key, DATABASE_URL and production settings
-unchanged when updating AI credentials. Render supplies RENDER_EXTERNAL_URL.
+The Blueprint creates one Free web service. Set NEON_DATABASE_URL to a direct
+Neon connection string with pooling disabled. Production startup uses it as
+DATABASE_URL for both Alembic and the API, with certificate and hostname checks.
+Local Compose continues to use DATABASE_URL. Keep STATEMENT_KEY unchanged and
+back it up securely. Losing it makes saved statements unreadable.
+The previous Render database is a stale snapshot after cutover. Never point
+the app back at it without reconciling newer writes. Use synthetic data for demos.
+Render supplies RENDER_EXTERNAL_URL.
 For a custom domain set WEB_ORIGIN to the exact HTTPS origin.
 
 With LEDGER_DEMO=1 the four suggested questions run guarded queries locally.

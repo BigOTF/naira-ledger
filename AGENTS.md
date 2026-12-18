@@ -313,20 +313,22 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 
 - [x] 30M. **Neon migration tooling.** Add api/app/db/neon.py with copy_database(source, target) for an empty direct TLS destination, verifying schema, ordered rows and encrypted snapshots before commit. Test rollback, nonempty targets and exact copies in api/tests/db/test_neon.py. Run uv run --with pgserver pytest tests/db, uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/.
 
-- [ ] 30N. **Live Neon cutover.** Pause writes on Render, migrate internally, verify the live service and preserve the old database and statement key. Update Dockerfile, render.yaml and README for external PostgreSQL.
+- [x] 30N. **Live Neon cutover.** Pause writes on Render, migrate internally, verify the live service and preserve the old database and statement key. Update Dockerfile, render.yaml and README for external PostgreSQL.
   - Stage a temporary maintenance response in api/app/main.py only after app/db/neon.py preflight verifies direct TLS and empty public schema. Check /health and HTTP 503 in tests/routes/test_cutover.py. Deploy the transfer once, then remove the transition code and prefer the verified Neon URL at startup. Avoid copying twice on restart. Run uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/, and verify a synthetic guest upload and deletion on the live site.
 
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30M. Step 10 has offline checks and historical Gemini results.
-- **In progress** — Step 30N.
-- **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
+- **Done** — Steps 0–9, 11–29 and 30A–30N. Step 10 has offline checks and historical Gemini results.
+- **In progress** — None.
+- **Up next** — Step 10 Groq evaluation remains unmeasured. Production uses Neon. The previous Render database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — 30N migrated to Neon, verified all rows, and tested live upload, read, preset answer and deletion. Both suites and lint passed.
 
 - 2026-12-18 — 30M rehearsed verified Neon transfer and rollback on isolated PostgreSQL. Both suites, PostgreSQL checks and lint passed.
 
@@ -413,6 +415,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Production requires NEON_DATABASE_URL. Keep the old Render database detached to prevent accidental writes to stale data.
 
 - Copy encrypted statement bytes directly between databases inside Render and retain STATEMENT_KEY. Never export live data to a laptop.
 
