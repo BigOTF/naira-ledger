@@ -86,7 +86,7 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
       onClose={()=>{setCode("");dialog.current?.querySelector("form")?.reset();}}>
       <button className="close" aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button>
       <h2>{history ? (name?"Signed in as "+name:"Guest history") : reset?"Reset password":register?"Create account":"Sign in"}</h2>
-      {code&&<p>Save this single-use recovery code privately. It is shown only once.<br/><code>{code}</code></p>}
+      {code&&<p>Save this recovery code in a password manager now. If you forget your password, use it once to reset it. We only show it once.<br/><code>{code}</code></p>}
       {history ? (name && <button disabled={busy} className="secondary" onClick={logout}>Sign out</button>) :
         <>
           <p>Sign in before uploading to keep statements across visits. Guest uploads stay separate in this tab.</p>
@@ -94,8 +94,8 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
             <label>Username<input name="username" required pattern="[a-zA-Z0-9_\-]{3,32}" autoComplete="username"
               placeholder="3–32 letters, numbers, _ or -"/></label>
             {reset&&<label>Recovery code<input name="code" type="password" required autoComplete="off"/></label>}
-            <label>{reset?"New password":"Password"}<input type="password" name="password" required minLength={12} maxLength={128}
-              autoComplete={register||reset?"new-password":"current-password"} placeholder="12–128 characters"/></label>
+            <label>{reset?"New password":"Password"}<input type="password" name="password" required minLength={10} maxLength={128}
+              autoComplete={register||reset?"new-password":"current-password"} placeholder="10–128 characters"/></label>
             <button className="primary" disabled={busy}>{reset?"Reset password":register?"Register":"Sign in"}</button>
           </form>
           {!reset&&<button disabled={busy} onClick={()=>{setRegister(!register);setError("");}}>{register?"Use existing account":"Create account"}</button>}

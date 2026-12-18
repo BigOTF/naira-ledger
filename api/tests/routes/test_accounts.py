@@ -7,6 +7,23 @@ from app.main import app
 from app.routes.dependencies import get_root
 
 
+def test_password_minimum(tmp_path, monkeypatch):
+    monkeypatch.setitem(app.dependency_overrides, get_root, lambda: tmp_path)
+    with TestClient(app, headers={"Origin": "http://localhost:3000"}) as client:
+        data = {"username": "demo"}
+        for action in ("register", "reset", "login"):
+            path = "/account/" + action
+            data["password"] = "123456789"
+            assert client.post(path, json=data).status_code == 422
+            data["password"] = "first-pass" if action == "register" else "next-pass1"
+            response = client.post(path, json=data)
+            assert response.status_code == 200
+            if action == "register":
+                data["code"] = response.json()["recovery_code"]
+            elif action == "reset":
+                assert response.json()["recovery_code"] != data.pop("code")
+
+
 def test_guest_expiry_after_tab_closed(tmp_path, monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, get_root, lambda: tmp_path)
     first = {"Authorization": "Bearer guest-" + "a" * 64}

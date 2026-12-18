@@ -299,17 +299,21 @@ fee narrations. Preserve original narrations for review.
 - [x] 30F. **Live site verification.** Add web/playwright.live.config.ts and web/live/demo.spec.ts. Test demo upload, exact answers, chart, report downloads and removal of only the new synthetic statements on desktop and mobile. Run npm exec -- playwright test --config=playwright.live.config.ts in web/. Document live URL and limits in README.
   Run uv run pytest and uv run ruff check . in api/, then npm test, npm run lint and npm run build in web/ with LEDGER_EXPORT=1 and NEXT_PUBLIC_BUNDLED=1.
 
+- [x] 30G. **Password length and recovery guidance.** Update Credentials.password (SecretStr, 10–128 characters) in api/app/routes/accounts.py and the shared form in web/components/account.tsx. Explain single-use reset. Test 9/10 boundaries across register, login and reset in api/tests/routes/test_accounts.py. In api/ run uv run pytest, uv run ruff check . and uv run python -m evaluation.dashboard. In web/ run npm test and npm run lint.
+
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30F. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30G. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
-- **Up next** — Owner adds provider keys in Render. Free database expires 2027-01-17. Step 10 Groq evaluation remains unmeasured.
+- **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
   localhost:8000. Store provider keys only in ignored `api/.env` (see `api/.env.example`).
   Set LLM_PROVIDER to groq or google. Gemini scored 15/21 on the live run.
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — Step 30G reduced the password minimum and explained recovery. 173 API and 22 web tests passed, one skipped, both linters passed.
 
 - 2026-12-18 — Step 30F verified the live guest demo at 1280 and 390 pixels with PDF and Excel downloads and cleanup. Both suites, lint and export passed.
 
@@ -382,6 +386,8 @@ fee narrations. Preserve original narrations for review.
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Use the same 10–128 character password range for signup, login and reset. Keep single-use recovery for accounts without email.
 
 - Keep live smoke tests separate from ordinary CI. Wait for the session request before exercising the exported app.
 

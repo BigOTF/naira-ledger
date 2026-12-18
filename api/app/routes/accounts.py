@@ -12,7 +12,7 @@ router = APIRouter()
 
 class Credentials(BaseModel):
     username: str = Field(pattern=r"^[A-Za-z0-9_-]{3,32}$")
-    password: SecretStr = Field(min_length=12, max_length=128)
+    password: SecretStr = Field(min_length=10, max_length=128)
     code: SecretStr | None = None
 
 
