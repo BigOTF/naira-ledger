@@ -311,9 +311,13 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 
 - [x] 30L. **Guide dismissal.** In web/app/page.tsx close the guide on clicks beyond its bounds. Test inside padding, backdrop, focus restoration and close button in web/e2e/statement.spec.ts. Run uv run pytest and uv run ruff check . in api/, npm test, npm run lint, npm run build and npm run test:e2e in web/.
 
+- [x] 30M. **Neon migration tooling.** Add api/app/db/neon.py with copy_database(source, target) for an empty direct TLS destination, verifying schema, ordered rows and encrypted snapshots before commit. Test rollback, nonempty targets and exact copies in api/tests/db/test_neon.py. Run uv run --with pgserver pytest tests/db, uv run pytest and uv run ruff check . in api/, npm test and npm run lint in web/.
+
+- [ ] 30N. **Live Neon cutover.** Pause writes on Render, migrate internally, verify the live service and preserve the old database and statement key. Update Dockerfile, render.yaml and README for external PostgreSQL.
+
 ## Status
 
-- **Done** — Steps 0–9, 11–29 and 30A–30L. Step 10 has offline checks and historical Gemini results.
+- **Done** — Steps 0–9, 11–29 and 30A–30M. Step 10 has offline checks and historical Gemini results.
 - **In progress** — None.
 - **Up next** — Step 10 Groq evaluation remains unmeasured. Live Groq chat verified. Free database expires 2027-01-17.
 - **Handoff notes** — The Next.js upload client uses localhost:3000 and the API uses
@@ -322,6 +326,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
   Run step 10 for Groq when its key is configured. The browser suite uses a test model.
 
 ## Log
+
+- 2026-12-18 — 30M rehearsed verified Neon transfer and rollback on isolated PostgreSQL. Both suites, PostgreSQL checks and lint passed.
 
 - 2026-12-18 — 30L enabled outside-click guide dismissal. Both suites, lint, build and four browser checks passed.
 
@@ -406,6 +412,8 @@ For each step run `uv run pytest` and `uv run ruff check .` in api/, `npm test` 
 - 2026-12-16 — Step 0 verified the existing monorepo, synced dependencies, passed one health test and Ruff, and consolidated the plan here.
 
 ## Decisions
+
+- Copy encrypted statement bytes directly between databases inside Render and retain STATEMENT_KEY. Never export live data to a laptop.
 
 - Keep native keyboard and touch scrolling in the guide and hide the animated progress bar for reduced motion.
 
