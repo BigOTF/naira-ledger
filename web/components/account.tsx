@@ -3,6 +3,7 @@
 import React, {useEffect,useRef,useState} from "react";
 import {accountRequest, type Saved} from "../lib/statements";
 import {UserRound} from "lucide-react";
+import Recovery from "./recovery";
 
 export default function Account({open,compare}:{open:(receipt?:Saved)=>void;compare:(ids:string[])=>void}){
   const [ids,setIds]=useState<string[]>([]);
@@ -87,13 +88,15 @@ export default function Account({open,compare}:{open:(receipt?:Saved)=>void;comp
       <button className="close" aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button>
       <h2>{history ? (name?"Signed in as "+name:"Guest history") : reset?"Reset password":register?"Create account":"Sign in"}</h2>
       {code&&<p>Save this recovery code in a password manager now. If you forget your password, use it once to reset it. We only show it once.<br/><code>{code}</code></p>}
+      {history && name && <Recovery key={name} signedIn onVerified={()=>setCode("")}/>}
       {history ? (name && <button disabled={busy} className="secondary" onClick={logout}>Sign out</button>) :
         <>
           <p>Sign in before uploading to keep statements across visits. Guest uploads stay separate in this tab.</p>
+          {reset&&<Recovery signedIn={false} onVerified={()=>{}}/>}
           <form key={reset?"reset":register?"register":"login"} onSubmit={submit}>
             <label>Username<input name="username" required pattern="[a-zA-Z0-9_\-]{3,32}" autoComplete="username"
               placeholder="3–32 letters, numbers, _ or -"/></label>
-            {reset&&<label>Recovery code<input name="code" type="password" required autoComplete="off"/></label>}
+            {reset&&<label>Email or saved recovery code<input name="code" type="password" required autoComplete="one-time-code"/></label>}
             <label>{reset?"New password":"Password"}<input type="password" name="password" required minLength={10} maxLength={128}
               autoComplete={register||reset?"new-password":"current-password"} placeholder="10–128 characters"/></label>
             <button className="primary" disabled={busy}>{reset?"Reset password":register?"Register":"Sign in"}</button>

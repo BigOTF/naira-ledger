@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.db.vault import cipher
-from app.routes import accounts, health, questions, statements
+from app.routes import accounts, health, questions, recovery, statements
 
 app = FastAPI()
 origin = (
@@ -57,6 +57,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization", "X-Ledger"],
 )
+app.include_router(recovery.router)
 app.include_router(accounts.router)
 app.include_router(health.router)
 app.include_router(statements.router)

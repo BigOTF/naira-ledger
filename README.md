@@ -167,7 +167,12 @@ deleting the files. Signing in leaves guest history separate.
 
 Save the single-use recovery code shown on signup or first legacy login in a
 password manager. Use **Forgot password?** to set a new password, invalidate all
-sessions and get a replacement code. There is no email reset. Authentication is
+sessions and get a replacement code. To enable email, configure RESEND_API_KEY
+and RECOVERY_FROM (an address on a verified Resend domain) on the server.
+In History, add an email with your current password and verify the emailed code.
+Verification retires the saved recovery code. Forgot password sends a single-use
+15-minute code to the verified address for that username. Avoid disabling mail
+once accounts depend on it. Authentication is
 limited to ten attempts per client IP per fixed ten-minute window. API clients
 must retain cookies and send X-Ledger: 1 on authenticated writes without Origin.
 Local SQLite data stays unencrypted under `api/statements/<owner>/`. Older unowned

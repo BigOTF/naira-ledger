@@ -7,7 +7,7 @@ from time import time
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 
-from app.db.engine import limits, local, recovery, sessions, users
+from app.db.engine import limits, local, mailboxes, recovery, sessions, users
 
 
 def digest(token: str) -> str:
@@ -60,6 +60,8 @@ class Accounts:
                 return None
             code = None
             if not db.scalar(
+                sa.select(mailboxes.c.email).where(mailboxes.c.owner == owner)
+            ) and not db.scalar(
                 sa.select(recovery.c.digest).where(recovery.c.owner == owner)
             ):
                 code = token_hex(16)
@@ -79,14 +81,30 @@ class Accounts:
             owner = db.scalar(
                 sa.select(users.c.owner).where(users.c.name == name).with_for_update()
             )
-            if (
-                not owner
-                or not db.execute(
+            if not owner:
+                return False
+            mailbox = mailboxes.c.owner == owner
+            if db.scalar(sa.select(mailboxes.c.email).where(mailbox)):
+                used = db.execute(
+                    mailboxes.update()
+                    .where(
+                        mailbox,
+                        mailboxes.c.reset_hash == digest(code),
+                        mailboxes.c.reset_until > int(time()),
+                    )
+                    .values(
+                        reset_hash=None, reset_until=None, pending=None, challenge=None
+                    )
+                )
+            else:
+                used = db.execute(
                     recovery.delete().where(
                         recovery.c.owner == owner, recovery.c.digest == digest(code)
                     )
-                ).rowcount
-            ):
+                )
+                if used.rowcount:
+                    db.execute(mailboxes.delete().where(mailbox))
+            if not used.rowcount:
                 return False
             salt = token_bytes(16)
             db.execute(
