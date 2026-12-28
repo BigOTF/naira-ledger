@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "buildCommand": "NEXT_PUBLIC_PROXY=1 LEDGER_EXPORT=1 NEXT_PUBLIC_BUNDLED=1 npm run build",
+  "outputDirectory": "out",
+  "rewrites": [
+    {
+      "source": "/api/:route*",
+      "destination": "/api/bridge?endpoint=:route*"
+    }
+  ]
+}
