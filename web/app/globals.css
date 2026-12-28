@@ -237,3 +237,5 @@ body:has(.chat[open]) { overflow:hidden; }
   .chat h2 { font-size:19px; }
   .chat-launch { padding:12px 17px; }
 }
+
+@media (prefers-reduced-motion: reduce) { .guide-progress { display: none; } }

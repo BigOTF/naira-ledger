@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef,useState } from "react";
-import { motion, useReducedMotion, useScroll } from "framer-motion";
+import { motion, useScroll } from "framer-motion";
 import Combined from "../components/combined";
 import Account from "../components/account";
 import type {Saved} from "../lib/statements";
@@ -24,7 +24,6 @@ export default function Home() {
   const guide = useRef<HTMLDialogElement>(null);
   const guideBody = useRef<HTMLElement>(null);
   const {scrollYProgress} = useScroll({container:guideBody});
-  const reducedMotion = useReducedMotion();
 
   function openGuide(){
     guide.current?.showModal();
@@ -59,7 +58,7 @@ export default function Home() {
         }}>
         <button className="close" aria-label="Close guide" onClick={() => guide.current?.close()}><X/></button>
         <h2 id="guide-title">How it works</h2>
-        {!reducedMotion && <motion.span aria-hidden="true" className="guide-progress" style={{scaleX:scrollYProgress}}/>}
+        <motion.span aria-hidden="true" className="guide-progress" style={{scaleX:scrollYProgress}}/>
         <section className="guide-body" ref={guideBody} tabIndex={0} aria-label="Statement guide">
         <div><UserRound/><p><b>Sign in to save and compare</b>Sign up or sign in before uploading to reopen statements on another device and compare months in History. For a one-time review, continue as a guest.</p></div>
         <div><FileUp/><p><b>Choose a bank statement</b>Use a CSV or a PDF with selectable text and column headings on each page. For a locked file, enter the opening password when prompted.</p></div>
