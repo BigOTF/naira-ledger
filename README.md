@@ -1,8 +1,18 @@
 # Naira Ledger
 
-Naira Ledger imports a Nigerian bank CSV or PDF, categorises transactions, highlights unusual
-activity and answers questions using read-only SQLite queries. The upload and review
-screens run without model credentials. Use synthetic statements for this local demo.
+**[Open the live demo](https://naira-ledger-theta.vercel.app/)** | [Architecture](#architecture) | [SQL guard tests](api/tests/security/test_sql_guard.py) | [Local setup](#start-locally)
+
+Naira Ledger turns Nigerian bank statements into a searchable spending history. Import a CSV or PDF to review categories, investigate unusual payments and ask questions about your transactions.
+
+**Try it without a bank file.** Choose **Try a sample statement**, review the transport payments, then ask how much you spent on transport in October 2025. Use synthetic data for the public demo.
+
+## How a question becomes an answer
+
+1. FastAPI normalises the statement and stores amounts in kobo.
+2. [The question service](api/app/services/questions.py) uses LangGraph to turn a question into a proposed SQL query.
+3. [The SQL guard](api/app/security/sql_guard.py) checks the query before SQLite runs it against the selected statement. The backend formats the result for the dashboard.
+
+You can import and review transactions locally without model credentials. The question feature requires a configured model.
 
 ## Start locally
 
@@ -99,11 +109,10 @@ flowchart LR
   restricted functions, a work budget and a 1,000-row limit. The chat displays up
   to ten rows. A valid query can still answer the wrong question.
 
-## Render demo
+## Live demo
 
-[Open Naira Ledger](https://naira-ledger-i3cj.onrender.com) and choose **Try a sample statement**.
-Free hosting can take a minute to wake up. Render hosts the application and
-Neon stores the PostgreSQL data. The local benchmark report stays private.
+[Open Naira Ledger](https://naira-ledger-theta.vercel.app) and choose **Try a sample statement**.
+Vercel serves the [Next.js frontend](https://github.com/BigOTF/naira-ledger/tree/vercel-web/web). Render hosts the FastAPI service, which may take a moment to wake up. Neon hosts PostgreSQL. The local benchmark report stays private.
 For the opt-in public smoke test, run
 `npm exec -- playwright test --config=playwright.live.config.ts` in `web/`.
 It creates fresh guest sessions and removes the synthetic statements it imports.
