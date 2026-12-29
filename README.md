@@ -2,9 +2,9 @@
 
 **[Open the live demo](https://naira-ledger-theta.vercel.app/)** | [Architecture](#architecture) | [SQL guard tests](api/tests/security/test_sql_guard.py) | [Local setup](#start-locally)
 
-Naira Ledger turns Nigerian bank statements into a searchable spending history. Import a CSV or PDF to review categories, investigate unusual payments and ask questions about your transactions.
+Import a Nigerian bank statement as a CSV or PDF to explore spending by category, review unusual transactions and ask questions in plain English.
 
-**Try it without a bank file.** Choose **Try a sample statement**, review the transport payments, then ask how much you spent on transport in October 2025. Use synthetic data for the public demo.
+**Try the sample statement.** Open the demo, choose **Try a sample statement** and review the transport transactions. Ask how much you spent on transport in October 2025, then compare the answer with the transaction list. Use synthetic data in the public demo.
 
 ## How a question becomes an answer
 
